@@ -465,9 +465,10 @@ class _SurahIndexState extends State<_SurahIndex> {
           return DecoratedBox(
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
             child: Column(children: [
-              row(x.id, x.page, () => setState(() => _open = open ? null : x.id), head: true),
+              // The surah row stands for its first page: once its pages are shown, or if it has only one, it opens that page.
+              row(x.id, x.page, () => open || end == x.page ? Navigator.pop(context, x.page) : setState(() => _open = x.id), head: true),
               if (open)
-                for (var n = x.page; n <= end; n++) row(n, n, () => Navigator.pop(context, n)),
+                for (var n = x.page + 1; n <= end; n++) row(n, n, () => Navigator.pop(context, n)),
             ]),
           );
         },
