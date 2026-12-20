@@ -1,0 +1,8 @@
+@model HashSet<string>
+@{ ViewData["Title"] = "الصلاحيات"; }
+<form method="post" class="card p-4">
+    <p>المدير العام يملك كل الصلاحيات دائماً، وهو وحده من يدير المديرين.</p>
+    <div class="table-responsive"><table class="table"><thead><tr><th>الصلاحية</th><th>@Roles.All[Roles.Admin]</th><th>@Roles.All[Roles.ContentManager]</th></tr></thead><tbody>
+        @foreach (var (key, text) in Permissions.All) { <tr><td>@text</td>@foreach (var r in new[] { Roles.Admin, Roles.ContentManager }) { <td><input class="form-check-input" type="checkbox" name="grants" value="@(r + ":" + key)" checked="@Model.Contains(r + ":" + key)" aria-label="@text: @Roles.All[r]"></td> }</tr> }
+    </tbody></table></div><div class="mt-3"><button class="btn btn-gold">حفظ</button></div>
+</form>

@@ -1,0 +1,13 @@
+@model CategoryForm
+@{ ViewData["Title"] = Model.Id == 0 ? "إضافة تصنيف" : "تعديل التصنيف"; }
+<form method="post" class="card p-4"><div class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="Id"><input type="hidden" asp-for="RowVersion">
+    <field for="NameAr" col="col-md-6" />
+    <field for="NameEn" ltr="true" col="col-md-6" />
+    <field for="Key" ltr="true" col="col-md-4" hint="يربط اختيارات المستخدمين بالتصنيف، فلا تغيّره بعد النشر." />
+    <field for="IconKey" as="select" items="Catalog.Icons.Select(i => new SelectListItem(i.Value, i.Key))" col="col-md-4" />
+    <field for="SortOrder" as="number" col="col-md-4" />
+    <field for="IsActive" as="switch" hint="إيقاف التصنيف يزيل تذكيراته من الأجهزة عند المزامنة." />
+    <div class="col-12 d-flex gap-2"><button class="btn btn-gold">حفظ</button><a class="btn btn-line" asp-action="Index">إلغاء</a></div>
+</div></form>

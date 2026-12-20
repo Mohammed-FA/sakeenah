@@ -1,0 +1,242 @@
+[
+  {
+    "file": "screens/dark/home-user-reference.jpeg",
+    "size": [
+      709,
+      1536
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/dark/quran-reader.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-01.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-02.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/prayer-times.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/quran-light.png",
+    "size": [
+      853,
+      1844
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-05.png",
+    "size": [
+      853,
+      1844
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/light/home.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/dark/qibla-overview.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/light/reminders.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/boards/reference-09.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "type": "board"
+  },
+  {
+    "file": "screens/alternatives/reference-10.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/boards/reference-11.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "type": "board"
+  },
+  {
+    "file": "screens/alternatives/prayer-settings.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-13.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/light/quran-library.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/light/quran-reader.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/dark/quran-library.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/boards/reference-17.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "type": "board"
+  },
+  {
+    "file": "screens/alternatives/reference-18.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/qibla-light.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-20.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/dark/quran-reader-alternative.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-22.png",
+    "size": [
+      941,
+      1672
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/light/home-alternative.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-24.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/dark/prayer-qibla-overview.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/alternatives/reference-26.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  },
+  {
+    "file": "screens/boards/reference-27.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "type": "board"
+  },
+  {
+    "file": "screens/dark/home.png",
+    "size": [
+      852,
+      1846
+    ],
+    "type": "screen"
+  }
+]

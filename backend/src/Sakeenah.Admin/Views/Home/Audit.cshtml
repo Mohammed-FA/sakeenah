@@ -1,0 +1,17 @@
+@model List<AuditLog>
+@{
+    ViewData["Title"] = "سجل العمليات";
+    string Name(string a) => a switch { "Added" => "إضافة", "Modified" => "تعديل", "Deleted" => "حذف", "Login" => "دخول", "LoginFailed" => "محاولة دخول فاشلة", "Send" => "إرسال إشعار", "Schedule" => "جدولة إشعار",
+        "Cancel" => "إلغاء إشعار", "Retry" => "إعادة محاولة", "PasswordChanged" => "تغيير كلمة المرور", "TwoFactorEnabled" => "تفعيل التحقق بخطوتين", "TwoFactorDisabled" => "إيقاف التحقق بخطوتين", _ => a };
+}
+<form class="d-flex gap-2 mb-3" role="search"><input class="form-control" name="user" value="@ViewData["User"]" placeholder="ابحث ببريد المستخدم" aria-label="بريد المستخدم" style="max-width:320px"><button class="btn btn-line">بحث</button></form>
+<div class="card p-3">
+    @if (Model.Count == 0) { <div class="empty">لا توجد عمليات.</div> }
+    else
+    {
+        <div class="table-responsive"><table class="table"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>العنصر</th><th>التفاصيل</th><th>عنوان IP</th></tr></thead><tbody>
+            @foreach (var a in Model) { <tr><td>@Time.Show(a.CreatedAtUtc)</td><td dir="ltr">@a.UserName</td><td>@Name(a.Action)</td><td dir="ltr">@a.EntityType @a.EntityId</td><td>@a.Details</td><td dir="ltr">@a.IpAddress</td></tr> }
+        </tbody></table></div>
+    }
+    <partial name="_Pager" />
+</div>

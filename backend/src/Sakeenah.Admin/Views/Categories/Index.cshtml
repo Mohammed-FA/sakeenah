@@ -1,0 +1,11 @@
+@model List<ReminderCategory>
+@{ ViewData["Title"] = "تصنيفات التذكيرات"; }
+<p><a class="btn btn-gold" asp-action="Edit">إضافة تصنيف</a></p>
+<div class="card p-3"><div class="table-responsive"><table class="table"><thead><tr><th>الترتيب</th><th>التصنيف</th><th>المفتاح</th><th>التذكيرات</th><th>الحالة</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead><tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td>@c.SortOrder</td><td><span class="ico" style="--i:url(@Url.Content("~/icons/" + c.IconKey + ".svg"));color:var(--gold)"></span> @c.NameAr</td><td dir="ltr"><code>@c.Key</code></td><td>@c.Messages.Count</td>
+            <td><span class="tag @(c.IsActive ? "good" : "bad")">@(c.IsActive ? "مفعّل" : "موقوف")</span></td>
+            <td><div class="d-flex gap-1"><a class="btn btn-sm btn-line" asp-action="Edit" asp-route-id="@c.Id">تعديل</a><form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="حذف التصنيف؟"><button class="btn btn-sm btn-outline-danger">حذف</button></form></div></td></tr>
+    }
+</tbody></table></div></div>

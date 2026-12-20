@@ -1,0 +1,22 @@
+@model IReadOnlyList<NotificationDto>
+@{
+    ViewData["Title"] = "سجل الإرسال"; var status = (QueueStatus?)ViewData["Status"];
+    (string Text, string Css) Show(QueueStatus s) => s switch { QueueStatus.Pending => ("في الانتظار", "wait"), QueueStatus.Sending => ("جارٍ الإرسال", "wait"), QueueStatus.Submitted => ("سُلّم لمزود الإشعارات", "good"), QueueStatus.Failed => ("فشل", "bad"), _ => ("ملغى", "") };
+}
+<p class="text-secondary">الأرقام تعني ما قبله أو رفضه مزود الإشعارات (Firebase)، ولا تعني أن الإشعار وصل للهاتف أو قُرئ.</p>
+<div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-sm @(status == null ? "btn-gold" : "btn-line")" asp-action="History">الكل</a>@foreach (var s in Enum.GetValues<QueueStatus>()) { <a class="btn btn-sm @(status == s ? "btn-gold" : "btn-line")" asp-action="History" asp-route-status="@s">@Show(s).Text</a> }</div>
+<div class="card p-3">
+    @if (Model.Count == 0) { <div class="empty">لا توجد إشعارات.</div> }
+    else
+    {
+        <div class="table-responsive"><table class="table"><thead><tr><th>الإشعار</th><th>الموعد</th><th>الحالة</th><th>المستهدف</th><th>مقبول</th><th>مرفوض</th><th>بواسطة</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead><tbody>
+            @foreach (var n in Model)
+            {
+                <tr><td style="min-width:220px"><strong>@n.TitleAr</strong><div class="text-secondary">@n.BodyAr</div></td><td>@Time.Show(n.ScheduledAtUtc)</td>
+                    <td><span class="tag @Show(n.Status).Css">@Show(n.Status).Text</span>@if (n.LastError != null) { <div class="small text-danger">@n.LastError</div> }</td><td>@n.Targeted</td><td>@n.Accepted</td><td>@n.Rejected</td><td dir="ltr">@n.CreatedBy</td>
+                    <td>@if (n.Status == QueueStatus.Pending) { <form method="post" asp-action="Cancel" asp-route-id="@n.Id" data-confirm="إلغاء هذا الإشعار؟"><button class="btn btn-sm btn-outline-danger">إلغاء</button></form> } @if (n.Status == QueueStatus.Failed) { <form method="post" asp-action="Retry" asp-route-id="@n.Id"><button class="btn btn-sm btn-line">إعادة المحاولة</button></form> }</td></tr>
+            }
+        </tbody></table></div>
+    }
+    <partial name="_Pager" />
+</div>

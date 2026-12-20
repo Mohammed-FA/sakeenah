@@ -1,0 +1,21 @@
+@model Statistics
+@{ ViewData["Title"] = "الرئيسية"; }
+@if (!(bool)ViewData["Push"]!) { <div class="alert alert-warning">خدمة Firebase غير مهيأة على الخادم، لذلك تظهر الإشعارات داخل التطبيق فقط. راجع دليل إعداد Firebase.</div> }
+<div class="row g-3">
+    @foreach (var (icon, label, value) in new (string, string, object)[] {
+        ("storage", "أجهزة مسجلة", Model.RegisteredInstallations), ("check", "نشطة خلال 7 أيام", Model.ActiveInstallations7Days), ("bell", "تذكيرات نشطة", Model.ActiveReminders),
+        ("calendar", "حملات مجدولة", Model.ScheduledCampaigns), ("clock", "إشعارات في الانتظار", Model.PendingNotifications), ("info", "إشعارات فاشلة", Model.FailedNotifications) })
+    {
+        <div class="col-6 col-lg-4"><div class="card tile"><span class="ico" style="--i:url(@Url.Content("~/icons/" + icon + ".svg"))"></span><div class="n">@value</div><div class="l">@label</div></div></div>
+    }
+</div>
+<section class="card p-4 mt-3">
+    <h2>إجراءات سريعة</h2>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-gold" asp-controller="Reminders" asp-action="Create">إضافة تذكير</a>
+        <a class="btn btn-line" asp-controller="Schedules" asp-action="Create">جدولة جديدة</a>
+        <a class="btn btn-line" asp-controller="Notifications" asp-action="Send">إرسال إشعار</a>
+        <a class="btn btn-line" asp-controller="Schedules" asp-action="Quiet">ساعات الهدوء</a>
+    </div>
+    <p class="text-secondary mt-3 mb-0">آخر مزامنة: @Time.Show(Model.LastSyncAtUtc) · إصدار المحتوى @Model.ContentVersion</p>
+</section>

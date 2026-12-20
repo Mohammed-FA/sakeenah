@@ -1,0 +1,6 @@
+@model List<AdminRow>
+@{ ViewData["Title"] = "إدارة المديرين"; }
+<p><a class="btn btn-gold" asp-action="EditAdmin">إضافة مدير</a></p>
+<div class="card p-3"><div class="table-responsive"><table class="table"><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>التحقق بخطوتين</th><th>آخر دخول</th><th>الحالة</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead><tbody>
+    @foreach (var a in Model) { <tr><td>@a.Name</td><td dir="ltr">@a.Email</td><td>@Roles.All.GetValueOrDefault(a.Role, a.Role)</td><td>@(a.TwoFactor ? "مفعّل" : "غير مفعّل")</td><td>@Time.Show(a.LastLoginAtUtc)</td><td><span class="tag @(a.IsActive ? "good" : "bad")">@(a.IsActive ? "مفعّل" : "موقوف")</span></td><td><a class="btn btn-sm btn-line" asp-action="EditAdmin" asp-route-id="@a.Id">تعديل</a></td></tr> }
+</tbody></table></div></div>

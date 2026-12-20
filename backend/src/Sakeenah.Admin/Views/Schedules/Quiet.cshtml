@@ -1,0 +1,9 @@
+@model QuietForm
+@{ ViewData["Title"] = "ساعات الهدوء"; }
+<form method="post" class="card p-4"><div class="row g-3">
+    <p class="mb-0">لا تصل التذكيرات العامة خلال هذه الفترة بتوقيت كل هاتف. لا تؤثر على الأذان ولا على تذكيرات المستخدم الشخصية. يمكن أن تمتد لما بعد منتصف الليل.</p>
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <field for="QuietHoursStart" as="time" col="col-6 col-md-4" />
+    <field for="QuietHoursEnd" as="time" col="col-6 col-md-4" />
+    <div class="col-12"><button class="btn btn-gold">حفظ</button></div>
+</div></form>

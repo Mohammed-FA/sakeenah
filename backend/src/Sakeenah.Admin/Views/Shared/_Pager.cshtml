@@ -1,0 +1,9 @@
+@{
+    var p = (PageInfo)ViewData["Pages"]!;
+    string Link(int n) => "?" + string.Join("&", Context.Request.Query.Where(q => q.Key != "page" && q.Key != "Page").SelectMany(q => q.Value.Select(v => $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(v ?? "")}")).Append($"page={n}"));
+}
+<nav class="d-flex align-items-center gap-2 mt-3" aria-label="الصفحات">
+    @if (p.Page > 1) { <a class="btn btn-line btn-sm" href="@Link(p.Page - 1)" rel="prev">السابق</a> }
+    <span class="text-secondary">صفحة @p.Page من @Math.Max(1, p.Pages) · الإجمالي @p.Total</span>
+    @if (p.Page < p.Pages) { <a class="btn btn-line btn-sm" href="@Link(p.Page + 1)" rel="next">التالي</a> }
+</nav>

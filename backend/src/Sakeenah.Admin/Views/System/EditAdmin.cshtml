@@ -1,0 +1,15 @@
+@model AdminForm
+@{
+    ViewData["Title"] = Model.Id == Guid.Empty ? "إضافة مدير" : "تعديل المدير";
+    var hint = Model.Id == Guid.Empty ? "12 حرفاً على الأقل، وفيها حرف كبير وحرف صغير ورقم ورمز." : "اتركها فارغة للإبقاء على الحالية.";
+}
+<form method="post" class="card p-4"><div class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="Id">
+    <field for="DisplayName" col="col-md-6" />
+    <field for="Email" as="email" ltr="true" col="col-md-6" autocomplete="off" />
+    <field for="Role" as="select" items="Roles.All.Select(r => new SelectListItem(r.Value, r.Key))" col="col-md-6" />
+    <field for="Password" as="password" ltr="true" col="col-md-6" autocomplete="new-password" hint="@hint" />
+    <field for="IsActive" as="switch" hint="إيقاف الحساب ينهي جلساته خلال دقيقة." />
+    <div class="col-12 d-flex gap-2"><button class="btn btn-gold">حفظ</button><a class="btn btn-line" asp-action="Admins">إلغاء</a></div>
+</div></form>

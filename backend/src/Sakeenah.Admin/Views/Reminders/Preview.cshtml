@@ -1,0 +1,16 @@
+@model ReminderDto
+@{ ViewData["Title"] = "معاينة الإشعار"; }
+<div class="row g-3">
+    <div class="col-lg-5"><div class="phone">
+        <div class="note"><img src="~/images/app-icon.svg" alt=""><div><div class="app">سكينة · الآن</div><div class="t">@Model.TitleAr</div><div class="b">@Model.BodyAr</div></div></div>
+        <div class="note dark"><img src="~/images/app-icon.svg" alt=""><div><div class="app">سكينة · الآن</div><div class="t">@Model.TitleAr</div><div class="b">@Model.BodyAr</div></div></div>
+        <div class="note" dir="ltr"><img src="~/images/app-icon.svg" alt=""><div><div class="app">Sakeenah · now</div><div class="t" dir="auto">@(Model.TitleEn ?? Model.TitleAr)</div><div class="b" dir="auto">@(Model.BodyEn ?? Model.BodyAr)</div></div></div>
+    </div></div>
+    <div class="col-lg-7"><section class="card p-4"><dl class="row mb-0">
+        <dt class="col-4">التصنيف</dt><dd class="col-8">@Model.Category</dd>
+        <dt class="col-4">الصوت</dt><dd class="col-8">@Catalog.Sounds.GetValueOrDefault(Model.SoundKey, Model.SoundKey)</dd>
+        <dt class="col-4">النشر</dt><dd class="col-8">@(Model.PublishedAtUtc == null ? "مسودة" : Time.Show(Model.PublishedAtUtc))</dd>
+        <dt class="col-4">يبدأ</dt><dd class="col-8">@Time.Show(Model.StartAtUtc)</dd>
+        <dt class="col-4">ينتهي</dt><dd class="col-8">@Time.Show(Model.ExpireAtUtc)</dd>
+    </dl><div class="d-flex gap-2 mt-3"><a class="btn btn-gold" asp-action="Edit" asp-route-id="@Model.Id">تعديل</a><a class="btn btn-line" asp-action="Index">رجوع</a></div></section></div>
+</div>

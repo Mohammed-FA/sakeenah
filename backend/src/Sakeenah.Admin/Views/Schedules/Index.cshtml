@@ -1,0 +1,34 @@
+@model IReadOnlyList<ScheduleDto>
+@{
+    ViewData["Title"] = "جدولة الإشعارات"; var d = (ReminderSettings)ViewData["Defaults"]!;
+    string[] days = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
+    string Hm(TimeOnly t) => t.ToString("HH:mm");
+    string When(ScheduleDto s) => s.ScheduleType switch
+    {
+        ScheduleType.Interval => $"كل {s.IntervalMinutes ?? d.DefaultIntervalMinutes} دقيقة، من {Hm(s.StartTime)} إلى {Hm(s.EndTime)}",
+        ScheduleType.Daily => $"يومياً {Hm(s.StartTime)}",
+        _ => string.Join("، ", s.SpecificTimes.Select(Hm))
+    };
+}
+<p class="text-secondary">يحسب كل هاتف مواعيده بتوقيته المحلي ويعمل بدون إنترنت. يستطيع المستخدم تغيير المعدل أو إيقاف التذكيرات من التطبيق، ولا يكرر التطبيق الرسالة نفسها مرتين متتاليتين.</p>
+<p><a class="btn btn-gold" asp-action="Create">جدولة جديدة</a></p>
+<div class="card p-3">
+    @if (Model.Count == 0) { <div class="empty">لا توجد جدولة، لذلك لن تصل تذكيرات عامة للمستخدمين.</div> }
+    else
+    {
+        <div class="table-responsive"><table class="table"><thead><tr><th>الحملة</th><th>التكرار</th><th>الأيام</th><th>الهدوء</th><th>الحد اليومي</th><th>الحالة</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead><tbody>
+            @foreach (var s in Model)
+            {
+                <tr><td><a class="fw-bold" asp-action="Edit" asp-route-id="@s.Id">@s.Name</a><div class="text-secondary small">@(s.Categories.Count == 0 ? "كل التصنيفات" : string.Join("، ", s.Categories))</div>
+                        @if (s.StartAtUtc != null || s.EndAtUtc != null) { <div class="small">من @Time.Show(s.StartAtUtc) إلى @Time.Show(s.EndAtUtc)</div> }</td>
+                    <td>@When(s)</td>
+                    <td>@(s.DaysOfWeek == 127 ? "كل الأيام" : string.Join("، ", days.Where((_, i) => (s.DaysOfWeek & (1 << i)) != 0)))</td>
+                    <td>@((s.QuietHoursStart ?? d.QuietHoursStart) is { } a ? $"{Hm(a)} إلى {Hm((s.QuietHoursEnd ?? d.QuietHoursEnd)!.Value)}" : "—")</td>
+                    <td>@(s.MaximumDailyNotifications ?? d.MaximumDailyNotifications)</td>
+                    <td><span class="tag @(s.IsEnabled ? "good" : "bad")">@(s.IsEnabled ? "مفعّلة" : "موقوفة")</span></td>
+                    <td><div class="d-flex gap-1"><a class="btn btn-sm btn-line" asp-action="Edit" asp-route-id="@s.Id">تعديل</a><form method="post" asp-action="Toggle" asp-route-id="@s.Id"><button class="btn btn-sm btn-line">@(s.IsEnabled ? "إيقاف" : "تفعيل")</button></form><form method="post" asp-action="Delete" asp-route-id="@s.Id" data-confirm="حذف هذه الجدولة؟"><button class="btn btn-sm btn-outline-danger">حذف</button></form></div></td></tr>
+            }
+        </tbody></table></div>
+    }
+    <partial name="_Pager" />
+</div>

@@ -1,0 +1,10 @@
+@model List<MediaAsset>
+@{ ViewData["Title"] = "إدارة الصور"; }
+<form method="post" asp-action="Upload" enctype="multipart/form-data" class="card p-4 mb-3"><div class="row g-3 align-items-end">
+    <div class="col-md-5"><label class="form-label" for="file">صورة (JPG أو PNG أو WebP حتى 1 ميجابايت)</label><input class="form-control" type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp" required></div>
+    <div class="col-md-5"><label class="form-label" for="altAr">وصف الصورة</label><input class="form-control" id="altAr" name="altAr" maxlength="200" required></div>
+    <div class="col-md-2"><button class="btn btn-gold w-100">رفع</button></div>
+</div><p class="form-text mb-0">تُرفق هذه الصور بالإشعارات العامة. ارفع فقط صوراً تملك حق استخدامها.</p></form>
+@if (Model.Count == 0) { <div class="card empty">لا توجد صور.</div> }
+<div class="media-grid">@foreach (var m in Model) { <div class="card"><img src="@Url.Action("Image", new { id = m.Id })" alt="@m.AltAr" loading="lazy"><div class="p-3"><div>@m.AltAr</div><div class="form-text">@(m.SizeBytes / 1024) KB</div><form method="post" asp-action="DeleteMedia" asp-route-id="@m.Id" data-confirm="حذف الصورة؟"><button class="btn btn-sm btn-outline-danger">حذف</button></form></div></div> }</div>
+<partial name="_Pager" />

@@ -1,0 +1,22 @@
+@model List<DeviceInstallation>
+@{ ViewData["Title"] = "الأجهزة المسجلة"; var ok = (HashSet<Guid>)ViewData["Reachable"]!; }
+<p class="text-secondary">نسخ مجهولة من التطبيق. لا نخزن اسماً أو موقعاً أو رقم هاتف.</p>
+<div class="d-flex gap-2 mb-3">
+    @foreach (var (key, text) in new (string?, string)[] { (null, "الكل"), ("android", "Android"), ("ios", "iOS") }) { <a class="btn btn-sm @(Equals(ViewData["Platform"], key) ? "btn-gold" : "btn-line")" asp-action="Devices" asp-route-platform="@key">@text</a> }
+</div>
+<div class="card p-3">
+    @if (Model.Count == 0) { <div class="empty">لا توجد أجهزة مسجلة بعد.</div> }
+    else
+    {
+        <div class="table-responsive"><table class="table"><thead><tr><th>المعرّف</th><th>النظام</th><th>إصدار التطبيق</th><th>اللغة</th><th>الإشعارات العامة</th><th>إصدار المحتوى</th><th>آخر مزامنة</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead><tbody>
+            @foreach (var d in Model)
+            {
+                <tr><td dir="ltr"><code>@d.Id.ToString()[..8]</code></td><td>@d.Platform</td><td>@d.AppVersion</td><td>@d.Preference?.Language</td>
+                    <td>@if (d.Preference?.PushEnabled == true && ok.Contains(d.Id)) { <span class="tag good">متاحة</span> } else { <span class="tag">غير متاحة</span> }</td>
+                    <td>@d.ContentVersion</td><td>@Time.Show(d.LastSyncAtUtc)</td>
+                    <td><form method="post" asp-action="DeleteDevice" asp-route-id="@d.Id" data-confirm="حذف سجل هذا الجهاز؟"><button class="btn btn-sm btn-outline-danger">حذف</button></form></td></tr>
+            }
+        </tbody></table></div>
+    }
+    <partial name="_Pager" />
+</div>

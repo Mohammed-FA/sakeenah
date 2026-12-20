@@ -1,0 +1,10 @@
+@model List<ApplicationSetting>
+@{ ViewData["Title"] = "إعدادات النظام"; var push = (bool)ViewData["Push"]!; }
+<form method="post" class="card p-4"><div class="row g-3">
+    @foreach (var s in Model) { <div class="col-md-6"><label class="form-label" for="@s.Key">@s.DescriptionAr</label><input class="form-control" id="@s.Key" name="values[@s.Key]" value="@s.Value" maxlength="1000" dir="ltr"></div> }
+    <div class="col-12"><button class="btn btn-gold">حفظ</button></div>
+</div></form>
+<section class="card p-4 mt-3"><h2>حالة الخدمات</h2>
+    <p class="mb-1">الإشعارات (Firebase): <span class="tag @(push ? "good" : "bad")">@(push ? "مهيأة" : "غير مهيأة")</span></p>
+    <p class="mb-0">المنطقة الزمنية للوحة: <span dir="ltr">@Time.Zone.Id</span></p>
+    <p class="form-text mb-0">مفاتيح Firebase وقاعدة البيانات تُضبط في إعدادات الخادم فقط، ولا تظهر هنا.</p></section>

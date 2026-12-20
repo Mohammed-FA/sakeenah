@@ -1,0 +1,12 @@
+@model ContentForm
+@{ ViewData["Title"] = Model.Id == 0 ? "إضافة محتوى" : "تعديل المحتوى"; }
+<form method="post" class="card p-4"><div class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="Id"><input type="hidden" asp-for="RowVersion">
+    <field for="TitleAr" col="col-md-8" />
+    <field for="Key" ltr="true" col="col-md-4" hint="يعرض التطبيق حالياً: about وprivacy." />
+    <field for="BodyAr" as="textarea" />
+    <field for="BodyEn" as="textarea" ltr="true" />
+    <field for="IsActive" as="switch" />
+    <div class="col-12 d-flex gap-2"><button class="btn btn-gold">حفظ</button><a class="btn btn-line" asp-action="Index">إلغاء</a></div>
+</div></form>

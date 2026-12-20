@@ -1,0 +1,11 @@
+@model RecurrenceForm
+@{ ViewData["Title"] = "إعدادات التكرار"; SelectListItem[] modes = [new("عشوائي", "Random"), new("بالتسلسل", "Sequential")]; }
+<form method="post" class="card p-4"><div class="row g-3">
+    <p class="mb-0">تُطبق على كل جدولة لم تحدد قيمة خاصة بها، وتصل للهواتف عند المزامنة القادمة. من اختار معدلاً بنفسه داخل التطبيق يبقى اختياره.</p>
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <partial name="_Intervals" />
+    <field for="DefaultIntervalMinutes" as="number" col="col-md-4" />
+    <field for="MaximumDailyNotifications" as="number" col="col-md-4" />
+    <field for="SelectionMode" as="select" items="modes" col="col-md-4" />
+    <div class="col-12"><button class="btn btn-gold">حفظ</button></div>
+</div></form>

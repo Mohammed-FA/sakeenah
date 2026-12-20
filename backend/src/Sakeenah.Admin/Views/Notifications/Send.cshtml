@@ -1,0 +1,18 @@
+@model NotificationForm
+@{ ViewData["Title"] = "إرسال إشعار فوري"; var images = (List<MediaAsset>)ViewData["Images"]!; }
+@if (!(bool)ViewData["Push"]!) { <div class="alert alert-warning">خدمة Firebase غير مهيأة: سيظهر الإشعار في صندوق الإشعارات داخل التطبيق عند المزامنة، ولن يصل كتنبيه على الهاتف.</div> }
+<div class="row g-3">
+    <div class="col-xl-8"><form method="post" class="card p-4" data-confirm="سيصل هذا الإشعار لكل من فعّل الإشعارات العامة. متابعة؟"><div class="row g-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input type="hidden" asp-for="Key">
+        <field for="TitleAr" preview="title" />
+        <field for="BodyAr" as="textarea" preview="body" />
+        <field for="TitleEn" ltr="true" preview="title-en" col="col-md-6" />
+        <field for="BodyEn" ltr="true" preview="body-en" col="col-md-6" />
+        <field for="Route" as="select" items="Catalog.Routes.Select(r => new SelectListItem(r.Value, r.Key))" col="col-md-4" />
+        <field for="ImageId" as="select" empty="بدون صورة" items="images.Select(i => new SelectListItem(i.AltAr, i.Id.ToString()))" col="col-md-4" hint="تحتاج ضبط عنوان الـ API في إعدادات النظام." />
+        <field for="ScheduledLocal" as="datetime-local" col="col-md-4" hint="فارغ = إرسال الآن." />
+        <div class="col-12"><button class="btn btn-gold">إرسال أو جدولة</button></div>
+    </div></form></div>
+    <div class="col-xl-4"><h2>معاينة</h2><partial name="_Phone" /></div>
+</div>

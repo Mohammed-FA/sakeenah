@@ -1,0 +1,9 @@
+@model LoginForm
+@{ ViewData["Title"] = "تسجيل الدخول"; Layout = "_LoginLayout"; }
+<form method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl">
+    <field for="Email" as="email" ltr="true" autocomplete="username" />
+    <field for="Password" as="password" ltr="true" autocomplete="current-password" />
+    <div class="col-12"><button class="btn btn-gold w-100">دخول</button></div>
+</form>

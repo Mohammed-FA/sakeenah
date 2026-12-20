@@ -1,0 +1,49 @@
+{
+  "dark": {
+    "background": "#03182B",
+    "surface": "#092A40",
+    "surfaceRaised": "#12384F",
+    "text": "#FFF8EB",
+    "muted": "#BAC8D4",
+    "border": "#36566C",
+    "gold": "#F4C66D"
+  },
+  "light": {
+    "background": "#F7F1E7",
+    "surface": "#FFFBF4",
+    "surfaceRaised": "#F0E5D4",
+    "text": "#082344",
+    "muted": "#536170",
+    "border": "#DCC9AB",
+    "gold": "#A66B13"
+  },
+  "shared": {
+    "nav": "#05263D",
+    "goldGradient": [
+      "#FFE3A0",
+      "#D99A36"
+    ],
+    "spacing": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
+    "radius": [
+      12,
+      16,
+      24,
+      32
+    ],
+    "touchTargetMinDp": 48,
+    "fontUI": "Tajawal",
+    "fontQuran": "Verified Uthmani font",
+    "direction": "rtl",
+    "referenceWidthDp": 390,
+    "bodySp": 16,
+    "titleSp": 24,
+    "captionSp": 13
+  }
+}

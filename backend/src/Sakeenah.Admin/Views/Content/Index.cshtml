@@ -1,0 +1,14 @@
+@model List<ContentItem>
+@{ ViewData["Title"] = "إدارة المحتوى"; var missing = new[] { (Key: "about", Text: "عن التطبيق"), (Key: "privacy", Text: "سياسة الخصوصية") }.Where(x => Model.All(m => m.Key != x.Key)); }
+<p class="text-secondary">نصوص صفحتي «عن التطبيق» و«سياسة الخصوصية». إن لم تضف نصاً يعرض التطبيق النص المدمج. القرآن والأذكار مدمجان في التطبيق من مصادر موثقة، ولا يُعدَّلان من هنا.</p>
+<p class="d-flex flex-wrap gap-2">@foreach (var x in missing) { <a class="btn btn-gold" asp-action="Edit" asp-route-key="@x.Key">إضافة نص: @x.Text</a> }<a class="btn btn-line" asp-action="Edit">محتوى آخر</a></p>
+<div class="card p-3">
+    @if (Model.Count == 0) { <div class="empty">لا يوجد محتوى مضاف.</div> }
+    else
+    {
+        <div class="table-responsive"><table class="table"><thead><tr><th>العنوان</th><th>المفتاح</th><th>الحالة</th><th>آخر تعديل</th><th><span class="visually-hidden">إجراءات</span></th></tr></thead><tbody>
+            @foreach (var c in Model) { <tr><td>@c.TitleAr</td><td dir="ltr"><code>@c.Key</code></td><td><span class="tag @(c.IsActive ? "good" : "")">@(c.IsActive ? "منشور" : "مسودة")</span></td><td>@Time.Show(c.UpdatedAtUtc)</td>
+                <td><div class="d-flex gap-1"><a class="btn btn-sm btn-line" asp-action="Edit" asp-route-id="@c.Id">تعديل</a><form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="حذف هذا المحتوى؟"><button class="btn btn-sm btn-outline-danger">حذف</button></form></div></td></tr> }
+        </tbody></table></div>
+    }
+</div>

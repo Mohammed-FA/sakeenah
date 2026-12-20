@@ -1,0 +1,18 @@
+# Secrets: never commit these
+appsettings.Production.json
+appsettings.*.Local.json
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
+key.properties
+*.jks
+*.keystore
+mobile/config/*.json
+!mobile/config/*.example.json
+.env
+
+# Build output
+artifacts/
+__pycache__/
+.DS_Store
+Thumbs.db

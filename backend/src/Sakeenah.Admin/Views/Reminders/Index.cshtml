@@ -1,0 +1,35 @@
+@model Paged<ReminderDto>
+@{ ViewData["Title"] = "إدارة التذكيرات"; var q = (ReminderQuery)ViewData["Query"]!; var now = DateTime.UtcNow; }
+<form class="row g-2 mb-3" role="search">
+    <div class="col-12 col-md-4"><input class="form-control" name="Search" value="@q.Search" maxlength="100" placeholder="ابحث في العنوان أو النص" aria-label="بحث"></div>
+    <div class="col-6 col-md-3"><select class="form-select" name="CategoryId" aria-label="التصنيف"><option value="">كل التصنيفات</option>@foreach (var c in (SelectList)ViewData["Categories"]!) { <option value="@c.Value" selected="@(c.Value == q.CategoryId?.ToString())">@c.Text</option> }</select></div>
+    <div class="col-6 col-md-2"><select class="form-select" name="State" aria-label="الحالة">@foreach (var (k, t) in new[] { ("", "كل الحالات"), ("active", "نشطة"), ("inactive", "موقوفة"), ("draft", "مسودات"), ("expired", "منتهية") }) { <option value="@k" selected="@(k == (q.State ?? ""))">@t</option> }</select></div>
+    <div class="col-12 col-md-3 d-flex gap-2"><button class="btn btn-line">بحث</button><a class="btn btn-gold" asp-action="Create">إضافة تذكير</a></div>
+</form>
+<div class="card p-3">
+    @if (Model.Items.Count == 0) { <div class="empty">لا توجد تذكيرات مطابقة.</div> }
+    else
+    {
+        <div class="table-responsive"><table class="table"><thead><tr><th>الترتيب</th><th>التذكير</th><th>التصنيف</th><th>الحالة</th><th>الفترة</th><th>إجراءات</th></tr></thead><tbody>
+            @foreach (var m in Model.Items)
+            {
+                <tr>
+                    <td>@m.SortOrder</td>
+                    <td style="min-width:240px"><span class="ico" style="--i:url(@Url.Content("~/icons/" + m.IconKey + ".svg"));color:var(--gold)"></span> <a asp-action="Edit" asp-route-id="@m.Id" class="fw-bold">@m.TitleAr</a><div class="text-secondary">@m.BodyAr</div></td>
+                    <td>@m.Category</td>
+                    <td>@if (m.PublishedAtUtc == null) { <span class="tag">مسودة</span> } else if (m.ExpireAtUtc <= now) { <span class="tag">منتهٍ</span> } else if (!m.IsActive) { <span class="tag bad">موقوف</span> } else if (m.StartAtUtc > now) { <span class="tag wait">مجدول</span> } else { <span class="tag good">نشط</span> }</td>
+                    <td class="small">@if (m.StartAtUtc != null) { <div>من @Time.Show(m.StartAtUtc)</div> } @if (m.ExpireAtUtc != null) { <div>إلى @Time.Show(m.ExpireAtUtc)</div> } @if (m.StartAtUtc == null && m.ExpireAtUtc == null) { <text>دائم</text> }</td>
+                    <td><div class="actions d-flex flex-wrap gap-1">
+                        <a class="btn btn-sm btn-line" asp-action="Edit" asp-route-id="@m.Id">تعديل</a>
+                        <a class="btn btn-sm btn-line" asp-action="Preview" asp-route-id="@m.Id">معاينة</a>
+                        @if (m.PublishedAtUtc == null || m.StartAtUtc > now) { <form method="post" asp-action="Publish" asp-route-id="@m.Id"><button class="btn btn-sm btn-line">نشر الآن</button></form> }
+                        <form method="post" asp-action="Toggle" asp-route-id="@m.Id"><button class="btn btn-sm btn-line">@(m.IsActive ? "إيقاف" : "تفعيل")</button></form>
+                        <form method="post" asp-action="Duplicate" asp-route-id="@m.Id"><button class="btn btn-sm btn-line">نسخ</button></form>
+                        <form method="post" asp-action="Delete" asp-route-id="@m.Id" data-confirm="حذف هذا التذكير من كل الأجهزة؟"><button class="btn btn-sm btn-outline-danger">حذف</button></form>
+                    </div></td>
+                </tr>
+            }
+        </tbody></table></div>
+    }
+    <partial name="_Pager" />
+</div>

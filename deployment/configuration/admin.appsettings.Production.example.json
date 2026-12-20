@@ -1,0 +1,7 @@
+{
+  "ConnectionStrings": { "Sakeenah": "Server=YOUR_SQL_SERVER;Database=YOUR_DATABASE;User Id=YOUR_USER;Password=YOUR_PASSWORD;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=False" },
+  "Dashboard": { "TimeZone": "Africa/Cairo" },
+  "Firebase": { "CredentialsPath": "App_Data/firebase-service-account.json" },
+  "Bootstrap": { "SuperAdminEmail": "", "SuperAdminPassword": "" },
+  "AllowedHosts": "admin.YOUR-DOMAIN"
+}

@@ -1,0 +1,32 @@
+@model ScheduleForm
+@{
+    var isNew = (string?)ViewContext.RouteData.Values["action"] == "Create"; ViewData["Title"] = isNew ? "جدولة جديدة" : "تعديل الجدولة";
+    var d = (ReminderSettings)ViewData["Defaults"]!; string[] days = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
+    SelectListItem[] types = [new("كل فترة", "Interval"), new("مرة يومياً", "Daily"), new("أوقات محددة", "SpecificTimes")];
+    SelectListItem[] modes = [new("عشوائي", "Random"), new("بالتسلسل", "Sequential")];
+    var (intervalHint, maxHint) = ($"فارغ = الإعداد العام ({d.DefaultIntervalMinutes}).", $"فارغ = الإعداد العام ({d.MaximumDailyNotifications}).");
+}
+<form method="post" class="card p-4"><div class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="RowVersion">
+    <field for="Name" />
+    <fieldset class="col-12"><legend class="form-label fs-6">التصنيفات</legend><div class="d-flex flex-wrap gap-3">
+        @foreach (var c in (List<ReminderCategory>)ViewData["Categories"]!) { <label class="form-check"><input class="form-check-input" type="checkbox" name="CategoryIds" value="@c.Id" checked="@Model.CategoryIds.Contains(c.Id)"> @c.NameAr</label> }
+    </div><div class="form-text">بدون اختيار تُستخدم كل التصنيفات.</div></fieldset>
+    <field for="ScheduleType" as="select" items="types" col="col-md-4" />
+    <field for="StartTime" as="time" col="col-6 col-md-4" hint="بداية الفترة، أو موعد التذكير اليومي." />
+    <div class="col-6 col-md-4" data-for="Interval"><field for="EndTime" as="time" col="" /></div>
+    <div class="col-12" data-for="Interval"><div class="row g-2"><partial name="_Intervals" /><field for="IntervalMinutes" as="number" col="col-md-4" hint="@intervalHint" /></div></div>
+    <div class="col-12" data-for="SpecificTimes"><field for="TimesText" col="" hint="افصل بين الأوقات بفاصلة." /></div>
+    <fieldset class="col-12"><legend class="form-label fs-6">أيام الأسبوع</legend><div class="d-flex flex-wrap gap-3">
+        @foreach (var i in new[] { 5, 6, 0, 1, 2, 3, 4 }) { <label class="form-check"><input class="form-check-input" type="checkbox" name="Days" value="@i" checked="@Model.Days.Contains(i)"> @days[i]</label> }
+    </div><input type="hidden" name="Days" value="-1"><div class="text-danger small">@Html.ValidationMessage("Days")</div></fieldset>
+    <field for="QuietHoursStart" as="time" col="col-6 col-md-3" hint="فارغ = ساعات الهدوء العامة." />
+    <field for="QuietHoursEnd" as="time" col="col-6 col-md-3" />
+    <field for="MaximumDailyNotifications" as="number" col="col-6 col-md-3" hint="@maxHint" />
+    <field for="SelectionMode" as="select" empty="الإعداد العام" items="modes" col="col-6 col-md-3" />
+    <field for="StartLocal" as="datetime-local" col="col-md-6" hint="اختياري." />
+    <field for="EndLocal" as="datetime-local" col="col-md-6" hint="اختياري." />
+    <field for="IsEnabled" as="switch" />
+    <div class="col-12 d-flex gap-2"><button class="btn btn-gold">حفظ</button><a class="btn btn-line" asp-action="Index">إلغاء</a></div>
+</div></form>

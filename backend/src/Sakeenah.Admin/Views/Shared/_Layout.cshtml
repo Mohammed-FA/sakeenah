@@ -1,0 +1,62 @@
+@{
+    bool Can(string p) => User.IsInRole(Roles.SuperAdmin) || User.HasClaim(Permissions.ClaimType, p);
+    var here = $"{ViewContext.RouteData.Values["controller"]}/{ViewContext.RouteData.Values["action"]}";
+    (string Title, (string Url, string Icon, string Text, bool Show)[] Links)[] menu =
+    [
+        ("", [("Home/Index", "home", "الرئيسية", true), ("Home/Statistics", "layers", "إحصائيات التطبيق", true)]),
+        ("التذكيرات", [("Reminders/Index", "bell", "إدارة التذكيرات", Can(Permissions.Reminders)), ("Reminders/Create", "plus", "إضافة تذكير", Can(Permissions.Reminders)),
+            ("Categories/Index", "bookmark", "تصنيفات التذكيرات", Can(Permissions.Reminders)), ("Schedules/Index", "calendar", "جدولة الإشعارات", Can(Permissions.Schedules)),
+            ("Schedules/Recurrence", "repeat", "إعدادات التكرار", Can(Permissions.Schedules)), ("Schedules/Quiet", "moon", "ساعات الهدوء", Can(Permissions.Schedules))]),
+        ("الإشعارات", [("Notifications/Send", "share", "إرسال إشعار فوري", Can(Permissions.Notifications)), ("Notifications/History", "clock", "سجل الإرسال", Can(Permissions.Logs))]),
+        ("المحتوى", [("Content/Index", "quran", "إدارة المحتوى", Can(Permissions.Content)), ("Content/Media", "mosque", "إدارة الصور", Can(Permissions.Content))]),
+        ("النظام", [("Home/Devices", "storage", "الأجهزة المسجلة", Can(Permissions.Devices)), ("Home/Audit", "info", "سجل العمليات", Can(Permissions.Logs)),
+            ("System/Admins", "star", "إدارة المديرين", Can(Permissions.Admins)), ("System/Access", "shield", "الصلاحيات", Can(Permissions.Admins)),
+            ("System/Settings", "settings", "إعدادات النظام", Can(Permissions.Settings))])
+    ];
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · سكينة</title>
+    <link rel="icon" href="~/images/app-icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body>
+<a class="visually-hidden-focusable" href="#content">انتقل إلى المحتوى</a>
+<div class="shell">
+    <aside class="side offcanvas-lg offcanvas-start" id="side" tabindex="-1" aria-label="القائمة">
+        <a class="brand" asp-controller="Home" asp-action="Index">سكينة<small>لوحة الإدارة</small></a>
+        <nav aria-label="القائمة الرئيسية">
+            @foreach (var (title, links) in menu.Where(m => m.Links.Any(l => l.Show)))
+            {
+                if (title != "") { <div class="group">@title</div> }
+                foreach (var (url, icon, text, _) in links.Where(l => l.Show))
+                {
+                    <a href="~/@url" class="@(url == here ? "on" : "")" aria-current="@(url == here ? "page" : null)"><span class="ico" style="--i:url(@Url.Content("~/icons/" + icon + ".svg"))"></span>@text</a>
+                }
+            }
+        </nav>
+    </aside>
+    <div class="main">
+        <header class="top">
+            <button class="btn btn-line d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#side" aria-controls="side" aria-label="فتح القائمة"><span class="ico" style="--i:url(@Url.Content("~/icons/more.svg"))"></span></button>
+            <h1>@ViewData["Title"]</h1>
+            <div class="who">
+                <a class="btn btn-line btn-sm" asp-controller="Account" asp-action="Security" dir="ltr">@User.Identity!.Name</a>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-line btn-sm">خروج</button></form>
+            </div>
+        </header>
+        <main id="content">
+            @if (TempData["ok"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+            @if (TempData["error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

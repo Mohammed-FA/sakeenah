@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="description" content="مواقيت الصلاة والمصحف والقبلة والأذكار، وتعمل دون إنترنت">
+  <meta name="theme-color" content="#03182b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="سكينة">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>سكينة</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #03182b; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px;
+      color: #f4c66d; font: 700 28px system-ui, sans-serif; }
+    #loading img { width: 96px; border-radius: 22px; }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status"><img src="icon-192.png" alt="">سكينة</div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    // Keeps bookmarks and settings when the phone runs low on space.
+    navigator.storage?.persist?.();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

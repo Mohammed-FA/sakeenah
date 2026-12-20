@@ -1,0 +1,23 @@
+@model ReminderForm
+@{ var isNew = (string?)ViewContext.RouteData.Values["action"] == "Create"; ViewData["Title"] = isNew ? "إضافة تذكير" : "تعديل التذكير"; }
+<div class="row g-3">
+    <div class="col-xl-8"><form method="post" class="card p-4"><div class="row g-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input type="hidden" asp-for="RowVersion">
+        <field for="TitleAr" preview="title" />
+        <field for="BodyAr" as="textarea" preview="body" hint="راجع صحة الأذكار والأحاديث ومصدرها قبل النشر." />
+        <field for="TitleEn" ltr="true" preview="title-en" col="col-md-6" />
+        <field for="BodyEn" ltr="true" preview="body-en" col="col-md-6" />
+        <field for="CategoryId" as="select" items="@((SelectList)ViewData["Categories"]!)" empty="اختر التصنيف" col="col-md-4" />
+        <field for="IconKey" as="select" items="Catalog.Icons.Select(i => new SelectListItem(i.Value, i.Key))" col="col-md-4" />
+        <field for="SoundKey" as="select" items="Catalog.Sounds.Select(s => new SelectListItem(s.Value, s.Key))" col="col-md-4" hint="إعدادات المستخدم وهاتفه لها الأولوية." />
+        <field for="Priority" as="number" col="col-6 col-md-3" hint="الأعلى يأتي أولاً." />
+        <field for="SortOrder" as="number" col="col-6 col-md-3" />
+        <field for="StartLocal" as="datetime-local" col="col-md-3" hint="اتركه فارغاً للبدء فوراً." />
+        <field for="ExpireLocal" as="datetime-local" col="col-md-3" />
+        <field for="IsPublished" as="switch" col="col-md-6" hint="بدون نشر يُحفظ كمسودة لا تصل للتطبيق." />
+        <field for="IsActive" as="switch" col="col-md-6" />
+        <div class="col-12 d-flex gap-2"><button class="btn btn-gold">حفظ</button><a class="btn btn-line" asp-action="Index">إلغاء</a></div>
+    </div></form></div>
+    <div class="col-xl-4"><h2>معاينة</h2><partial name="_Phone" /></div>
+</div>

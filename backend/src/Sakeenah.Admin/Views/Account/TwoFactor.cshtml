@@ -1,0 +1,8 @@
+@model CodeForm
+@{ ViewData["Title"] = "التحقق بخطوتين"; Layout = "_LoginLayout"; }
+<form method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl">
+    <field for="Code" ltr="true" autocomplete="one-time-code" hint="من تطبيق المصادقة على هاتفك." />
+    <div class="col-12"><button class="btn btn-gold w-100">تحقق</button></div>
+</form>
