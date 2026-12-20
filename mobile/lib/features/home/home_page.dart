@@ -150,22 +150,25 @@ class _DateBar extends StatelessWidget {
           children: [
             SIcon(icon, color: SakColors.brightGold, size: 22),
             const SizedBox(width: 8),
+            // One line always; on the narrowest screens the text shrinks a little instead of wrapping.
             Flexible(
-              child: Text(
-                text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: SakColors.ivory, fontSize: 14, height: 1.35, fontWeight: FontWeight.w500),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: SakColors.ivory,
+                    fontSize: 14,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ),
           ],
         ),
       ),
-    );
-    final hijriCell = cell('moon', hijriText(context, now, s.hijriAdjust), () => context.push('/hijri'));
-    final dateCell = cell(
-      'calendar',
-      DateFormat('EEEE d MMMM y', lang).format(now),
-      () => context.push('/prayers-month'),
     );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
@@ -176,45 +179,42 @@ class _DateBar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Side by side, each date needs about 190 logical pixels; below that each gets its own line instead of wrapping.
-          LayoutBuilder(
-            builder: (context, c) => c.maxWidth < MediaQuery.textScalerOf(context).scale(380)
-                ? Column(
-                    children: [
-                      hijriCell,
-                      Container(
-                        height: 1,
-                        margin: const EdgeInsets.symmetric(horizontal: 24),
-                        color: const Color(0x33F4C66D),
-                      ),
-                      dateCell,
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: hijriCell),
-                      Container(width: 1, height: 32, color: const Color(0x66F4C66D)),
-                      Expanded(child: dateCell),
-                    ],
-                  ),
+          Row(
+            children: [
+              Expanded(child: cell('moon', hijriText(context, now, s.hijriAdjust), () => context.push('/hijri'))),
+              Container(width: 1, height: 32, color: const Color(0x66F4C66D)),
+              Expanded(
+                child: cell('calendar', DateFormat('d MMMM y', lang).format(now), () => context.push('/prayers-month')),
+              ),
+            ],
           ),
-          if (place.isNotEmpty)
-            InkWell(
-              onTap: () => context.push('/location'),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+          // The weekday sits here so both dates above always fit on one line.
+          InkWell(
+            onTap: () => context.push('/location'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+              child: Text.rich(
+                TextSpan(
                   children: [
-                    const SIcon('location', size: 16, color: SakColors.brightGold),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(place, style: const TextStyle(color: SakColors.ivory, fontSize: 13)),
-                    ),
+                    TextSpan(text: DateFormat('EEEE', lang).format(now)),
+                    if (place.isNotEmpty) ...[
+                      const TextSpan(
+                        text: '   ·   ',
+                        style: TextStyle(color: SakColors.brightGold),
+                      ),
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: SIcon('location', size: 16, color: SakColors.brightGold),
+                      ),
+                      TextSpan(text: ' $place'),
+                    ],
                   ],
                 ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: SakColors.ivory, fontSize: 13),
               ),
             ),
+          ),
         ],
       ),
     );
