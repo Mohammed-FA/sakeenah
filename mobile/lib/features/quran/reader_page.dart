@@ -65,7 +65,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
     Future<void> pickSurah() async {
       final p = await Navigator.push<int>(
-          context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => _SurahIndex(db.surahs, surah.id, paper)));
+          context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => _SurahIndex(db.surahs, db.surahEnds, surah.id, _page, paper)));
       if (p != null) _go(p);
     }
 
@@ -385,15 +385,32 @@ class _SurahHeading extends StatelessWidget {
 }
 
 /// The page colours of a printed mushaf, and a night version of them.
-/// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and start page.
-class _SurahIndex extends StatelessWidget {
-  const _SurahIndex(this.surahs, this.current, this.paper);
+/// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and page range.
+/// Tapping a surah lists every one of its pages.
+class _SurahIndex extends StatefulWidget {
+  const _SurahIndex(this.surahs, this.ends, this.current, this.page, this.paper);
   final List<Surah> surahs;
-  final int current;
+  final List<int> ends;
+  final int current, page;
   final _Paper paper;
+  @override
+  State<_SurahIndex> createState() => _SurahIndexState();
+}
+
+class _SurahIndexState extends State<_SurahIndex> {
+  late int? _open = widget.current;
+  // Opens near the surah being read, not at Al-Fatiha; rows are 61 px tall when closed.
+  late final _scroll = ScrollController(initialScrollOffset: max(0, (widget.current - 3) * 61.0));
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final paper = widget.paper, line = paper.accent.withValues(alpha: .25);
     final num = TextStyle(color: paper.ink, fontSize: 15, fontWeight: FontWeight.w500);
     final small = TextStyle(color: paper.ink.withValues(alpha: .6), fontSize: 11, height: 1.1);
     return Scaffold(
@@ -403,41 +420,70 @@ class _SurahIndex extends StatelessWidget {
           foregroundColor: paper.ink,
           centerTitle: true,
           title: Text(context.tr('الفهرس', 'Index'), style: TextStyle(color: paper.ink, fontSize: 18, fontWeight: FontWeight.w700))),
-      body: ListView.separated(
-        // Opens near the surah being read, not at Al-Fatiha.
-        controller: ScrollController(initialScrollOffset: max(0, (current - 3) * 61.0)),
-        itemCount: surahs.length,
-        separatorBuilder: (_, _) => Divider(height: 1, color: paper.accent.withValues(alpha: .25)),
+      body: ListView.builder(
+        controller: _scroll,
+        itemCount: widget.surahs.length,
         itemBuilder: (context, i) {
-          final x = surahs[i];
-          return InkWell(
-            onTap: () => Navigator.pop(context, x.page),
-            child: SizedBox(
-              height: 60,
-              child: Row(children: [
-                SizedBox(width: 44, child: Text('${x.id}', textAlign: TextAlign.center, style: num)),
-                VerticalDivider(width: 1, color: paper.accent.withValues(alpha: .25)),
-                if (x.id == current) Container(width: 6, height: 30, margin: const EdgeInsetsDirectional.only(start: 6), color: const Color(0xFFC62828)),
-                Expanded(
-                    child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                        child: Text(x.name(context.isAr),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, height: 1.4, color: paper.ink)))),
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(context.tr('آياتها', 'Verses'), style: small),
-                  Text('${x.ayahs}', style: num.copyWith(fontSize: 13)),
-                ]),
-                const SizedBox(width: 10),
-                Tooltip(
-                    message: x.meccan ? context.tr('مكية', 'Meccan') : context.tr('مدنية', 'Medinan'),
-                    child: SIcon(x.meccan ? 'kaaba' : 'mosque', size: 26, color: x.meccan ? paper.ink : const Color(0xFF2E8B57))),
-                const SizedBox(width: 8),
-                VerticalDivider(width: 1, color: paper.accent.withValues(alpha: .25)),
-                SizedBox(width: 48, child: Text('${x.page}', textAlign: TextAlign.center, style: num)),
-              ]),
-            ),
+          final x = widget.surahs[i], end = widget.ends[i], open = _open == x.id;
+          return DecoratedBox(
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+            child: Column(children: [
+              InkWell(
+                onTap: () => setState(() => _open = open ? null : x.id),
+                child: SizedBox(
+                  height: 60,
+                  child: Row(children: [
+                    SizedBox(width: 44, child: Text('${x.id}', textAlign: TextAlign.center, style: num)),
+                    VerticalDivider(width: 1, color: line),
+                    if (x.id == widget.current)
+                      Container(width: 6, height: 30, margin: const EdgeInsetsDirectional.only(start: 6), color: const Color(0xFFC62828)),
+                    Expanded(
+                        child: Padding(
+                            // AmiriQuran's tall ascent sits the name low in the row.
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                            child: Text(x.name(context.isAr),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, height: 1.4, color: paper.ink)))),
+                    Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(context.tr('آياتها', 'Verses'), style: small),
+                      Text('${x.ayahs}', style: num.copyWith(fontSize: 13)),
+                    ]),
+                    const SizedBox(width: 10),
+                    Tooltip(
+                        message: x.meccan ? context.tr('مكية', 'Meccan') : context.tr('مدنية', 'Medinan'),
+                        child: SIcon(x.meccan ? 'kaaba' : 'mosque', size: 26, color: x.meccan ? paper.ink : const Color(0xFF2E8B57))),
+                    const SizedBox(width: 8),
+                    VerticalDivider(width: 1, color: line),
+                    SizedBox(
+                        width: 62,
+                        child: Text(end == x.page ? '${x.page}' : '${x.page}-$end',
+                            textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: num.copyWith(fontSize: 13))),
+                  ]),
+                ),
+              ),
+              if (open)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (var n = x.page; n <= end; n++)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => Navigator.pop(context, n),
+                        child: Container(
+                          width: 48,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                              color: n == widget.page ? paper.accent : paper.bar,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: line)),
+                          child: Text('$n', style: num.copyWith(color: n == widget.page ? paper.bg : paper.ink)),
+                        ),
+                      ),
+                  ]),
+                ),
+            ]),
           );
         },
       ),

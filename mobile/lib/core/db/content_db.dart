@@ -87,6 +87,8 @@ class ContentDb {
       _db.select('SELECT * FROM ayah $where', a).map(Ayah.new).toList();
   String _marksFor(Iterable<int> ids) => List.filled(ids.length, '?').join(',');
 
+  /// Last page of each surah, in surah order.
+  late final List<int> surahEnds = [for (final r in _db.select('SELECT MAX(page) p FROM ayah GROUP BY surah ORDER BY surah')) r['p'] as int];
   List<Ayah> page(int n) => _ayahs('WHERE page=? ORDER BY id', [n]);
   List<Ayah> byIds(Iterable<int> ids) =>
       ids.isEmpty ? [] : _ayahs('WHERE id IN (${_marksFor(ids)}) ORDER BY id', [...ids]);
