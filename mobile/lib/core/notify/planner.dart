@@ -50,7 +50,8 @@ class ReminderRule {
   /// Slot minutes for one day with the user's overrides applied on top.
   List<int> slots(Settings s) {
     final qs = s.quietStart ?? quietStart, qe = s.quietEnd ?? quietEnd;
-    final step = max(15, s.reminderInterval ?? intervalMinutes);
+    // The 15-minute floor guards against an administrator typo; a user may choose down to 2 minutes.
+    final step = s.reminderInterval != null ? max(2, s.reminderInterval!) : max(15, intervalMinutes);
     final all = specificTimes.isNotEmpty && s.reminderInterval == null
         ? ([...specificTimes]..sort())
         : [for (var m = start; m < min(end, 1440); m += step) m];

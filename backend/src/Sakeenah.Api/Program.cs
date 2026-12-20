@@ -66,6 +66,9 @@ builder.Services.AddSwaggerGen(o =>
     foreach (var xml in Directory.GetFiles(AppContext.BaseDirectory, "Sakeenah.*.xml")) o.IncludeXmlComments(xml);
 });
 
+// Public content only, read with GET and no credentials, so any origin may read it (the Safari version of the app).
+builder.Services.AddCors(o => o.AddPolicy("public", p => p.AllowAnyOrigin().WithMethods("GET").WithHeaders("If-None-Match").WithExposedHeaders("ETag")));
+
 var app = builder.Build();
 if (await app.InitializeAsync(args)) return;
 
@@ -88,6 +91,7 @@ if (app.Configuration.GetValue("Swagger:Enabled", app.Environment.IsDevelopment(
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

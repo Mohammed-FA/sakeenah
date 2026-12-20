@@ -16,6 +16,7 @@
 - **The lock-screen prayer countdown is Android only.** On iPhone it needs a native Live Activity or widget, which the Safari version cannot have. On Android it is a silent notification renewed for about a week; opening the app renews it.
 - **iOS gives apps no way to switch silent mode.** The app shows how to build a Shortcuts automation instead.
 - **iOS keeps at most 64 pending notifications.** With many reminders the plan covers only a few days; opening the app renews it, and a last notification reminds the user. Android plans 14 days.
+- **Short reminder intervals (2–15 minutes) plan only hours ahead.** About 360 notifications fit in the Android budget, so a 2-minute interval covers roughly 3–9 hours (fewer when many prayer alerts are on) until the app is opened again. General reminders use inexact alarms, so Android may delay or batch them while the screen is off. Each one clears itself when the next is due.
 - **Android may delay alerts** until the user allows exact alarms and, on some brands, exempts the app from battery saving.
 - **Administrators cannot override** the phone's permissions or a user's own choices.
 - "Submitted" means the push provider accepted the message. Neither the server nor the dashboard knows whether it was shown or read.

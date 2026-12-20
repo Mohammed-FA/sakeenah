@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
@@ -141,7 +143,9 @@ class NotificationPrefsPage extends ConsumerWidget {
     const admin = -1;
     String every(int m) => m == admin
         ? context.tr('حسب إعداد التطبيق', 'App default')
-        : m < 60
+        : m == 2
+            ? context.tr('كل دقيقتين', 'Every 2 minutes')
+            : m < 60
             ? context.tr('كل ${minutesAr(m)}', 'Every $m minutes')
             : m == 60
                 ? context.tr('كل ساعة', 'Every hour')
@@ -175,9 +179,21 @@ class NotificationPrefsPage extends ConsumerWidget {
             value: every(s.reminderInterval ?? admin),
             onTap: () async {
               final v = await choose(context, context.tr('معدل التذكير', 'Frequency'),
-                  {for (final m in const [admin, 30, 60, 120, 180, 360, 1440]) m: every(m)}, s.reminderInterval ?? admin);
+                  {for (final m in [admin, if (!kIsWeb) ...[2, 5, 10, 15], 30, 60, 120, 180, 360, 1440]) m: every(m)}, s.reminderInterval ?? admin);
               if (v != null) set({'reminderInterval': v == admin ? null : v});
             }),
+        if (kIsWeb && apiBaseUrl.isNotEmpty) ...[
+          // Safari cannot notify while closed; a subscribed calendar can, and it refreshes itself from the server.
+          GoldButton(context.tr('اشترك بتقويم الأدعية', 'Subscribe to the dua calendar'), icon: 'calendar', onPressed: () {
+            final every = max(30, s.reminderInterval ?? 60);
+            launchUrl(Uri.parse('${apiBaseUrl.replaceFirst(RegExp('^https?'), 'webcal')}/api/v1/calendar/duas.ics?every=$every'));
+          }),
+          for (final (i, t) in (context.isAr
+                  ? ['اختر معدل التذكير أعلاه ثم اضغط «اشترك بتقويم الأدعية» ووافق على الاشتراك.', 'افتح الإعدادات ← التقويم ← الحسابات ← التقويمات المشترك بها ← أدعية سكينة، وأوقف «إزالة التنبيهات».', 'يحدّث الآيفون الأدعية بنفسه. لتغيير المعدل احذف الاشتراك القديم واشترك من جديد.']
+                  : ['Choose a frequency above, tap "Subscribe to the dua calendar" and accept.', 'Open Settings > Calendar > Accounts > Subscribed Calendars > أدعية سكينة and turn off "Remove Alerts".', 'The iPhone refreshes the duas by itself. To change the frequency, delete the old subscription and subscribe again.'])
+              .indexed)
+            RowTile(leading: CircleAvatar(child: Text('${i + 1}')), title: t),
+        ],
         SwitchTile(
             icon: 'volume',
             title: context.tr('صوت التذكيرات', 'Reminder sound'),

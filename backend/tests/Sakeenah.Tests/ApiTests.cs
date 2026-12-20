@@ -197,5 +197,29 @@ public class ApiTests(Host<Api.Program> host) : IClassFixture<Host<Api.Program>>
     }
 
     [Fact]
+    public async Task Dua_calendar_is_valid_and_public_content_is_readable_from_the_browser_version()
+    {
+        var http = host.Web();
+        var r = await http.GetAsync("/api/v1/calendar/duas.ics?every=60&from=8&to=22");
+        Assert.Equal("text/calendar", r.Content.Headers.ContentType?.MediaType);
+        var ics = await r.Content.ReadAsStringAsync();
+        var lines = ics.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.All(lines, l => Assert.True(System.Text.Encoding.UTF8.GetByteCount(l) <= 75, l));
+        var events = lines.Count(l => l == "BEGIN:VEVENT");
+        Assert.Equal(15 * 14, events); // 08:00 to 21:00 hourly, yesterday plus 14 days
+        Assert.Equal(events, lines.Where(l => l.StartsWith("UID:")).Distinct().Count());
+        // Floating times: each phone reads them in its own time zone.
+        Assert.All(lines.Where(l => l.StartsWith("DTSTART:")), l => Assert.False(l.EndsWith('Z'), l));
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/v1/calendar/duas.ics?every=2")).StatusCode);
+
+        var get = new HttpRequestMessage(HttpMethod.Get, "/api/v1/content/version");
+        get.Headers.Add("Origin", "https://example.test");
+        Assert.Equal("*", (await http.SendAsync(get)).Headers.GetValues("Access-Control-Allow-Origin").Single());
+        var admin = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/reminders");
+        admin.Headers.Add("Origin", "https://example.test");
+        Assert.False((await http.SendAsync(admin)).Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
     public async Task Migrations_match_the_model() => Assert.False(await host.Db(db => Task.FromResult(db.Database.HasPendingModelChanges())));
 }

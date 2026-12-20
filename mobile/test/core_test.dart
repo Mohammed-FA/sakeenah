@@ -204,6 +204,11 @@ void main() {
       expect(admin.take(3), [480, 540, 600]);
       expect(admin.any((m) => m >= 780 && m < 900), isFalse);
       expect(minutes({...cairo, 'reminderInterval': 120}, hourly).take(3), [480, 600, 720]);
+      // Two minutes fills the budget within a day, so look at the next morning, and the rest of the plan is intact.
+      final fast = planFor({...cairo, 'reminderInterval': 2}, DateTime.utc(2026, 12, 16, 22, 30), rules: [hourly]);
+      expect([for (final x in fast.where((x) => x.kind == Kind.general).take(3)) x.at.hour * 60 + x.at.minute], [480, 482, 484]);
+      expect(fast.length, lessThanOrEqualTo(400));
+      expect(fast.where((x) => x.kind == Kind.adhan), isNotEmpty);
       expect(minutes(cairo, const ReminderRule(intervalMinutes: 60, maxPerDay: 3)).length, 3);
     });
 

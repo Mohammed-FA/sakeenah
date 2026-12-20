@@ -101,6 +101,8 @@ class AlertScheduler {
             // Alarm usage keeps the adhan audible when silent mode starts at the same moment.
             audioAttributesUsage: k == Kind.adhan ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
             category: urgent ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder,
+            // At short intervals each dua makes way for the next instead of piling up in the shade.
+            timeoutAfter: k == Kind.general && (s.reminderInterval ?? 60) < 60 ? s.reminderInterval! * 60000 : null,
             styleInformation: const BigTextStyleInformation('')),
         iOS: DarwinNotificationDetails(
             presentSound: sound != 'silent', sound: raw ? '$sound.caf' : null, threadIdentifier: id));

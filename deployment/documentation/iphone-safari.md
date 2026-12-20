@@ -8,7 +8,7 @@ The same app, built as a web page that installs from Safari. It needs no Mac, no
 powershell -ExecutionPolicy Bypass -File deployment\web\publish.ps1
 ```
 
-The result is the folder `artifacts\web`. Add `-BaseHref /name/` if the site will live in a sub-folder, as on GitHub Pages.
+The result is the folder `artifacts\web`. Add `-BaseHref /name/` if the site will live in a sub-folder, as on GitHub Pages. Add `-Config config\production.json` so the app reads the duas from the server (the API allows reads from any origin).
 
 ## 2. Put it online
 
@@ -37,6 +37,12 @@ It needs an `https://` address: without one Safari refuses location, compass and
 A web page cannot alert while closed, but the iPhone calendar can, offline. In the app open **الإعدادات > تنبيهات الصلاة > أضف المواقيت إلى التقويم**, choose Save to Files, open `sakeenah.ics` in the Files app and add all events, ideally to a new calendar named سكينة.
 
 The file covers 90 days, with an alert at each prayer and, if switched on, one 10 minutes before. Its last event is a reminder to renew. Delete the old calendar before adding a new file, also after moving to another city: calendar entries do not follow the phone's location.
+
+## Dua reminders
+
+The server publishes the duas as a calendar feed: `webcal://<api host>/api/v1/calendar/duas.ics?every=60` (every 30 to 1440 minutes, 08:00 to 22:00, 14 days ahead). In the app open **الإعدادات > تفضيلات الإشعارات**, choose a frequency and tap **اشترك بتقويم الأدعية**. The iPhone keeps the subscription up to date by itself, so duas added in the dashboard arrive without doing anything, though it decides when to refresh (hours to a day).
+
+iOS mutes alerts of subscribed calendars by default: open Settings > Calendar > Accounts > Subscribed Calendars > أدعية سكينة and turn off **Remove Alerts**. The feed holds no personal data; times carry no time zone, so each phone reads them in its own local time.
 
 ## Updating
 

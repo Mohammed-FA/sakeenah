@@ -1,8 +1,9 @@
-<#
+﻿<#
 Builds the browser version for iPhone (Safari) into artifacts\web, ready for any static HTTPS host.
   -BaseHref   the path it is served from, for example /sakeenah/ on GitHub Pages
+  -Config     a --dart-define-from-file JSON, such as config\production.json, so the app reads duas from the server
 #>
-param([string]$BaseHref = '/')
+param([string]$BaseHref = '/', [string]$Config = '')
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot\..\.."
 $out = "$root\artifacts\web"
@@ -10,7 +11,7 @@ $out = "$root\artifacts\web"
 Push-Location "$root\mobile"
 try {
     # Nothing may come from a CDN, or the app would not open offline.
-    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href $BaseHref -o $out
+    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href $BaseHref -o $out $(if ($Config) { "--dart-define-from-file=$Config" })
     if ($LASTEXITCODE -ne 0) { throw 'flutter build web failed' }
 }
 finally { Pop-Location }

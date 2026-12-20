@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
+import '../../core/native.dart';
 import '../../core/notify/alerts.dart';
 import '../../core/settings.dart';
 import '../../l10n/l10n.dart';
+import '../prayer/adhan_pages.dart' show systemAccessProvider;
 import '../settings/location_page.dart';
 import '../settings/settings_pages.dart' show ThemePicker;
 
@@ -53,8 +55,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final _pages = PageController();
   int _i = 0;
 
-  /// The browser version has no alerts, so it leaves those two steps out.
-  static const _last = kIsWeb ? 2 : 4;
+  /// The browser version has no alerts, so it leaves those steps out; only Android has the extra permissions step.
+  int get _last => kIsWeb ? 2 : isAndroid ? 5 : 4;
   bool _busy = false;
 
   void _next() {
@@ -134,6 +136,40 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         actions: [
           GoldButton(context.tr('تفعيل الإشعارات', 'Turn on notifications'), icon: 'bell', onPressed: _busy ? null : _notifications),
           TextButton(onPressed: _next, child: Text(context.tr('لاحقاً', 'Later'))),
+        ],
+      ),
+      if (!kIsWeb && isAndroid) _Step(
+        title: context.tr('أذونات إضافية', 'More permissions'),
+        body: context.tr('يفتح كل زر صفحة في إعدادات الجهاز: فعّل سكينة فيها ثم ارجع. يمكنك تخطي أي منها.',
+            'Each one opens a page in the device settings: turn Sakeenah on there and come back. Any of them can be skipped.'),
+        child: Consumer(builder: (context, ref, _) {
+          // Refreshes on return from the settings page.
+          final access = ref.watch(systemAccessProvider).value;
+          return Column(children: [
+            SwitchTile(
+                icon: 'clock',
+                title: context.tr('المنبهات الدقيقة', 'Exact alarms'),
+                subtitle: context.tr('ليصلك الأذان في دقيقته دون تأخير', 'So the adhan arrives on the minute'),
+                value: access?.exact ?? false,
+                onChanged: access?.exact ?? true ? null : (_) => Native.openExactAlarmSettings()),
+            SwitchTile(
+                icon: 'silent',
+                title: context.tr('الوضع الصامت وقت الصلاة', 'Silent mode during prayer'),
+                subtitle: context.tr('يحتاج إذن «الوصول إلى عدم الإزعاج»', 'Needs Do Not Disturb access'),
+                value: (access?.dnd ?? false) && s.silentOn,
+                onChanged: (v) {
+                  set({'silentOn': v});
+                  if (v && !(access?.dnd ?? false)) Native.openDndSettings();
+                }),
+            RowTile(
+                icon: 'shield',
+                title: context.tr('استثناء من توفير البطارية', 'Exempt from battery saving'),
+                value: context.tr('بعض الأجهزة', 'Some phones'),
+                onTap: Native.openBatterySettings),
+          ]);
+        }),
+        actions: [
+          GoldButton(context.tr('التالي', 'Next'), onPressed: _next),
         ],
       ),
       _Step(

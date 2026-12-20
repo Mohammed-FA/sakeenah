@@ -43,7 +43,8 @@ class SyncService extends Notifier<SyncState> {
       _last = DateTime.now();
       state = SyncState.ok;
       if (changed) await ref.read(alertsProvider).reschedule();
-      await _registerDevice();
+      // The browser version has no push, so it stays anonymous.
+      if (!kIsWeb) await _registerDevice();
     } on DioException catch (e) {
       // The server no longer knows this installation (long inactivity or a rebuilt database): register again next time.
       if (e.response?.statusCode == 401) {
