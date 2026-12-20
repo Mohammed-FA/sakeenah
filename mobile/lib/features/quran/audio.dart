@@ -39,6 +39,8 @@ class QuranAudio {
   Future<void> preview(AudioSource clip) async {
     _loaded = null;
     try {
+      // Otherwise a recitation that is playing keeps the player in its playing state, and play() does nothing.
+      await player.stop();
       await player.setAudioSource(clip);
       await player.play();
     } on PlayerInterruptedException {

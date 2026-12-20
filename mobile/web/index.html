@@ -6,6 +6,8 @@
   <meta name="description" content="مواقيت الصلاة والمصحف والقبلة والأذكار، وتعمل دون إنترنت">
   <meta name="theme-color" content="#03182b">
   <meta name="mobile-web-app-capable" content="yes">
+  <!-- Flutter adds its own later; without one until then Safari draws the splash at desktop width, so it looks tiny. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="سكينة">
@@ -17,12 +19,23 @@
     html, body { margin: 0; height: 100%; background: #03182b; }
     #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px;
       color: #f4c66d; font: 700 28px system-ui, sans-serif; }
-    #loading img { width: 96px; border-radius: 22px; }
+    #loading img { width: 128px; border-radius: 28px; }
   </style>
 </head>
 <body>
   <div id="loading" role="status"><img src="icon-192.png" alt="">سكينة</div>
   <script>
+    // The audio plugin leaves "buffering" only on 'canplaythrough', which iPhone Safari often does not send again
+    // after a 'stalled' in a long recitation: the sound plays while the app shows a spinner and a frozen clock.
+    // So playback that is actually running counts as ready too.
+    const listen = HTMLMediaElement.prototype.addEventListener;
+    HTMLMediaElement.prototype.addEventListener = function (type, fn, options) {
+      if (type === 'canplaythrough') {
+        listen.call(this, 'playing', fn, options);
+        listen.call(this, 'timeupdate', function (e) { if (!this.paused && this.readyState >= 3) fn.call(this, e); }, options);
+      }
+      return listen.call(this, type, fn, options);
+    };
     addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     // Keeps bookmarks and settings when the phone runs low on space.
