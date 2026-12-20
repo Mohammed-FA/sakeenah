@@ -26,13 +26,26 @@ const _routes = [
   '/calibration', '/prayers', '/prayers-month', '/prayer-settings', '/prayer-alerts', '/adhan', '/iqama', '/silent',
   '/reminders/new', '/reminders/edit/1', '/inbox', '/adhkar', '/adhkar/morning', '/adhkar/evening',
   '/adhkar/after_prayer', '/adhkar/sleep', '/adhkar/wake', '/duas', '/duas/34', '/tasbeeh', '/hijri', '/names',
-  '/favorites', '/gallery', '/settings', '/appearance', '/language', '/location', '/storage', '/notifications', '/about',
+  '/favorites',
+  '/gallery',
+  '/settings',
+  '/appearance',
+  '/language',
+  '/location',
+  '/storage',
+  '/notifications',
+  '/about',
   '/privacy', '/no-such-page',
 ];
 
 const _located = {
-  'onboarded': true, 'lat': 30.0444, 'lng': 31.2357, 'placeAr': 'القاهرة', 'placeEn': 'Cairo', 'zone': 'Africa/Cairo', //
-  'lastSurah': 2, 'lastAyah': 255
+  'onboarded': true,
+  'lat': 30.0444,
+  'lng': 31.2357,
+  'placeAr': 'القاهرة',
+  'placeEn': 'Cairo',
+  'zone': 'Africa/Cairo', //
+  'lastSurah': 2, 'lastAyah': 255,
 };
 
 class _Gps extends GeolocatorPlatform {
@@ -43,8 +56,17 @@ class _Gps extends GeolocatorPlatform {
   Future<LocationPermission> checkPermission() async => permission;
   @override
   Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async => Position(
-      latitude: lat, longitude: lng, timestamp: DateTime.now(), accuracy: 500, altitude: 0, altitudeAccuracy: 0, //
-      heading: 0, headingAccuracy: 0, speed: 0, speedAccuracy: 0);
+    latitude: lat,
+    longitude: lng,
+    timestamp: DateTime.now(),
+    accuracy: 500,
+    altitude: 0,
+    altitudeAccuracy: 0, //
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
 }
 
 late UserDb _db;
@@ -53,11 +75,15 @@ Future<ProviderContainer> _open(WidgetTester tester, Map<String, dynamic> settin
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   _db = UserDb(NativeDatabase.memory());
-  final container = ProviderContainer(overrides: [
-    prefsProvider.overrideWithValue(prefs),
-    contentProvider.overrideWithValue(ContentDb(sql.sqlite3.open('assets/data/content.db', mode: sql.OpenMode.readOnly))),
-    userDbProvider.overrideWithValue(_db),
-  ]);
+  final container = ProviderContainer(
+    overrides: [
+      prefsProvider.overrideWithValue(prefs),
+      contentProvider.overrideWithValue(
+        ContentDb(sql.sqlite3.open('assets/data/content.db', mode: sql.OpenMode.readOnly)),
+      ),
+      userDbProvider.overrideWithValue(_db),
+    ],
+  );
   container.read(settingsProvider.notifier).set(settings);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const SakeenahApp()));
   await tester.pump(const Duration(milliseconds: 1200));
@@ -84,8 +110,9 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
   await tester.pump(const Duration(milliseconds: 100));
   await tester.runAsync(() async {
-    final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer)
-        .toImage(Offset.zero & tester.view.physicalSize);
+    final image = await (tester.binding.renderViews.first.debugLayer! as OffsetLayer).toImage(
+      Offset.zero & tester.view.physicalSize,
+    );
     final png = await image.toByteData(format: ImageByteFormat.png);
     File('$_shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
   });
@@ -110,9 +137,14 @@ void main() {
     await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     // No platform is attached: audio, notifications and sensors must degrade without crashing.
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    m.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
-    m.setMockStreamHandler(const EventChannel('sakeenah/compass'),
-        MockStreamHandler.inline(onListen: (_, events) => events.error(code: 'NO_SENSOR')));
+    m.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => Directory.systemTemp.path,
+    );
+    m.setMockStreamHandler(
+      const EventChannel('sakeenah/compass'),
+      MockStreamHandler.inline(onListen: (_, events) => events.error(code: 'NO_SENSOR')),
+    );
   });
 
   // A small phone with large text is where layouts break first.
@@ -269,6 +301,34 @@ void main() {
     expect(c.read(prefsProvider).getInt('tasbeeh.count'), 3);
     await _close(tester, c);
   });
+
+  for (final (lang, nextTab) in [('ar', 1.0), ('en', -1.0)]) {
+    testWidgets('swipes follow the reading direction ($lang): tabs side to side, back from the edge', (tester) async {
+      tester.view
+        ..physicalSize = const Size(780, 1688)
+        ..devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final c = await _open(tester, {..._located, 'lang': lang}), router = c.read(routerProvider);
+      String path() => router.routerDelegate.currentConfiguration.uri.path;
+      router.go('/home');
+      await tester.pumpAndSettle();
+
+      // In Arabic the next tab lies to the left, so the finger moves right.
+      await tester.fling(find.byType(PageView).first, Offset(300 * nextTab, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(path(), '/quran');
+
+      router.push('/settings');
+      await tester.pumpAndSettle();
+      // The back swipe starts at the leading edge: the right one in Arabic.
+      final edge = nextTab > 0 ? const Offset(2, 400) : const Offset(388, 400);
+      await tester.timedDragFrom(edge, Offset(300 * nextTab, 0), const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(path(), '/quran');
+
+      await _close(tester, c);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
 
   test('routes from notifications are validated', () {
     expect(safeRoute('/adhkar/morning'), '/adhkar/morning');

@@ -58,10 +58,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             ('/reminders', RemindersPage()),
             ('/more', MorePage()),
           ])
-            StatefulShellBranch(
-              preload: true,
-              routes: [page(path, (_) => child)],
-            ), // a swipe shows the neighbour at once,
+            // Preloaded so a swipe shows the neighbouring tab at once.
+            StatefulShellBranch(preload: true, routes: [page(path, (_) => child)]),
         ],
       ),
       page('/reader/:page', (s) => ReaderPage(key: ValueKey(arg(s, 'page', 604)), page: arg(s, 'page', 604))),
