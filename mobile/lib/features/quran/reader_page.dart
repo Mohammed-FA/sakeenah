@@ -65,7 +65,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
     Future<void> pickSurah() async {
       final p = await Navigator.push<int>(
-          context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => _SurahIndex(db.surahs, db.surahEnds, surah.id, _page, paper)));
+          context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => _SurahIndex(db.surahs, db.surahEnds, surah.id, paper)));
       if (p != null) _go(p);
     }
 
@@ -388,10 +388,10 @@ class _SurahHeading extends StatelessWidget {
 /// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and start page.
 /// Tapping a surah lists its pages, one row each.
 class _SurahIndex extends StatefulWidget {
-  const _SurahIndex(this.surahs, this.ends, this.current, this.page, this.paper);
+  const _SurahIndex(this.surahs, this.ends, this.current, this.paper);
   final List<Surah> surahs;
   final List<int> ends;
-  final int current, page;
+  final int current;
   final _Paper paper;
   @override
   State<_SurahIndex> createState() => _SurahIndexState();
@@ -425,17 +425,16 @@ class _SurahIndexState extends State<_SurahIndex> {
         itemCount: widget.surahs.length,
         itemBuilder: (context, i) {
           final x = widget.surahs[i], end = widget.ends[i], open = _open == x.id;
-          return DecoratedBox(
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
-            child: Column(children: [
-              InkWell(
-                onTap: () => setState(() => _open = open ? null : x.id),
-                child: SizedBox(
+          // Page rows look like the surah row; only the surah row has the red mark and the verse count.
+          Widget row(int right, int left, VoidCallback onTap, {bool head = false}) => InkWell(
+                onTap: onTap,
+                child: Container(
                   height: 60,
+                  decoration: BoxDecoration(border: Border(top: BorderSide(color: head ? Colors.transparent : line))),
                   child: Row(children: [
-                    SizedBox(width: 44, child: Text('${x.id}', textAlign: TextAlign.center, style: num)),
+                    SizedBox(width: 44, child: Text('$right', textAlign: TextAlign.center, style: num)),
                     VerticalDivider(width: 1, color: line),
-                    if (x.id == widget.current)
+                    if (head && x.id == widget.current)
                       Container(width: 6, height: 30, margin: const EdgeInsetsDirectional.only(start: 6), color: const Color(0xFFC62828)),
                     Expanded(
                         child: Padding(
@@ -445,43 +444,30 @@ class _SurahIndexState extends State<_SurahIndex> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, height: 1.4, color: paper.ink)))),
-                    Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(context.tr('آياتها', 'Verses'), style: small),
-                      Text('${x.ayahs}', style: num.copyWith(fontSize: 13)),
-                    ]),
-                    const SizedBox(width: 10),
+                    SizedBox(
+                        width: 44,
+                        child: head
+                            ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                Text(context.tr('آياتها', 'Verses'), style: small),
+                                Text('${x.ayahs}', style: num.copyWith(fontSize: 13)),
+                              ])
+                            : null),
+                    const SizedBox(width: 6),
                     Tooltip(
                         message: x.meccan ? context.tr('مكية', 'Meccan') : context.tr('مدنية', 'Medinan'),
                         child: SIcon(x.meccan ? 'kaaba' : 'mosque', size: 26, color: x.meccan ? paper.ink : const Color(0xFF2E8B57))),
                     const SizedBox(width: 8),
                     VerticalDivider(width: 1, color: line),
-                    SizedBox(
-                        width: 62,
-                        child: Text('${x.page}', textAlign: TextAlign.center, style: num)),
+                    SizedBox(width: 62, child: Text('$left', textAlign: TextAlign.center, style: num)),
                   ]),
                 ),
-              ),
+              );
+          return DecoratedBox(
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+            child: Column(children: [
+              row(x.id, x.page, () => setState(() => _open = open ? null : x.id), head: true),
               if (open)
-                for (var n = x.page; n <= end; n++)
-                  InkWell(
-                    onTap: () => Navigator.pop(context, n),
-                    child: Container(
-                      height: 48,
-                      decoration: BoxDecoration(
-                          color: n == widget.page ? paper.accent.withValues(alpha: .18) : paper.bar.withValues(alpha: .5),
-                          border: Border(top: BorderSide(color: line.withValues(alpha: .15)))),
-                      child: Row(children: [
-                        SizedBox(width: 44, child: Text('$n', textAlign: TextAlign.center, style: num)),
-                        VerticalDivider(width: 1, color: line),
-                        const SizedBox(width: 12),
-                        Text(x.name(context.isAr), style: TextStyle(color: paper.ink, fontSize: 17)),
-                        const Spacer(),
-                        if (n == widget.page) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: SIcon('bookmark', size: 18, color: paper.accent)),
-                        VerticalDivider(width: 1, color: line),
-                        SizedBox(width: 62, child: Text('$n', textAlign: TextAlign.center, style: num)),
-                      ]),
-                    ),
-                  ),
+                for (var n = x.page; n <= end; n++) row(n, n, () => Navigator.pop(context, n)),
             ]),
           );
         },
