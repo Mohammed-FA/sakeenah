@@ -64,8 +64,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final set = ref.read(settingsProvider.notifier).set;
 
     Future<void> pickSurah() async {
-      final i = await choose(context, context.tr('الفهرس', 'Index'), {for (final x in db.surahs) x.id: '${x.id}. ${x.name(context.isAr)}'}, surah.id);
-      if (i != null) _go(db.surahs[i - 1].page);
+      final p = await Navigator.push<int>(
+          context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => _SurahIndex(db.surahs, surah.id, paper)));
+      if (p != null) _go(p);
     }
 
     Future<void> pickJuz() async {
@@ -384,6 +385,66 @@ class _SurahHeading extends StatelessWidget {
 }
 
 /// The page colours of a printed mushaf, and a night version of them.
+/// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and start page.
+class _SurahIndex extends StatelessWidget {
+  const _SurahIndex(this.surahs, this.current, this.paper);
+  final List<Surah> surahs;
+  final int current;
+  final _Paper paper;
+
+  @override
+  Widget build(BuildContext context) {
+    final num = TextStyle(color: paper.ink, fontSize: 15, fontWeight: FontWeight.w500);
+    final small = TextStyle(color: paper.ink.withValues(alpha: .6), fontSize: 11, height: 1.1);
+    return Scaffold(
+      backgroundColor: paper.bg,
+      appBar: AppBar(
+          backgroundColor: paper.bar,
+          foregroundColor: paper.ink,
+          centerTitle: true,
+          title: Text(context.tr('الفهرس', 'Index'), style: TextStyle(color: paper.ink, fontSize: 18, fontWeight: FontWeight.w700))),
+      body: ListView.separated(
+        // Opens near the surah being read, not at Al-Fatiha.
+        controller: ScrollController(initialScrollOffset: max(0, (current - 3) * 61.0)),
+        itemCount: surahs.length,
+        separatorBuilder: (_, _) => Divider(height: 1, color: paper.accent.withValues(alpha: .25)),
+        itemBuilder: (context, i) {
+          final x = surahs[i];
+          return InkWell(
+            onTap: () => Navigator.pop(context, x.page),
+            child: SizedBox(
+              height: 60,
+              child: Row(children: [
+                SizedBox(width: 44, child: Text('${x.id}', textAlign: TextAlign.center, style: num)),
+                VerticalDivider(width: 1, color: paper.accent.withValues(alpha: .25)),
+                if (x.id == current) Container(width: 6, height: 30, margin: const EdgeInsetsDirectional.only(start: 6), color: const Color(0xFFC62828)),
+                Expanded(
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                        child: Text(x.name(context.isAr),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, height: 1.4, color: paper.ink)))),
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(context.tr('آياتها', 'Verses'), style: small),
+                  Text('${x.ayahs}', style: num.copyWith(fontSize: 13)),
+                ]),
+                const SizedBox(width: 10),
+                Tooltip(
+                    message: x.meccan ? context.tr('مكية', 'Meccan') : context.tr('مدنية', 'Medinan'),
+                    child: SIcon(x.meccan ? 'kaaba' : 'mosque', size: 26, color: x.meccan ? paper.ink : const Color(0xFF2E8B57))),
+                const SizedBox(width: 8),
+                VerticalDivider(width: 1, color: paper.accent.withValues(alpha: .25)),
+                SizedBox(width: 48, child: Text('${x.page}', textAlign: TextAlign.center, style: num)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _Paper {
   const _Paper(this.bg, this.ink, this.accent, this.bar);
   final Color bg, ink, accent, bar;
