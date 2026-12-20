@@ -386,7 +386,7 @@ class _SurahHeading extends StatelessWidget {
 
 /// The page colours of a printed mushaf, and a night version of them.
 /// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and page range.
-/// Tapping a surah lists every one of its pages.
+/// Tapping a surah lists its pages, one row each.
 class _SurahIndex extends StatefulWidget {
   const _SurahIndex(this.surahs, this.ends, this.current, this.page, this.paper);
   final List<Surah> surahs;
@@ -463,26 +463,24 @@ class _SurahIndexState extends State<_SurahIndex> {
                 ),
               ),
               if (open)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (var n = x.page; n <= end; n++)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => Navigator.pop(context, n),
-                        child: Container(
-                          width: 48,
-                          height: 40,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                              color: n == widget.page ? paper.accent : paper.bar,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: line)),
-                          child: Text('$n', style: num.copyWith(color: n == widget.page ? paper.bg : paper.ink)),
-                        ),
-                      ),
-                  ]),
-                ),
+                for (var n = x.page; n <= end; n++)
+                  InkWell(
+                    onTap: () => Navigator.pop(context, n),
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                          color: n == widget.page ? paper.accent.withValues(alpha: .18) : paper.bar.withValues(alpha: .5),
+                          border: Border(top: BorderSide(color: line.withValues(alpha: .15)))),
+                      child: Row(children: [
+                        SizedBox(width: 44, child: Text('$n', textAlign: TextAlign.center, style: num)),
+                        VerticalDivider(width: 1, color: line),
+                        const SizedBox(width: 12),
+                        Text(x.name(context.isAr), style: TextStyle(color: paper.ink, fontSize: 17)),
+                        const Spacer(),
+                        if (n == widget.page) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: SIcon('bookmark', size: 18, color: paper.accent)),
+                      ]),
+                    ),
+                  ),
             ]),
           );
         },
