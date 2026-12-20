@@ -29,6 +29,7 @@ const reciters = <String, (String, String)>{
 };
 
 String _file(int surah) => '${'$surah'.padLeft(3, '0')}.mp3';
+String recitationUrl(String reciter, int surah) => '$_host/$reciter/${_file(surah)}';
 
 class QuranAudio {
   QuranAudio(this._ref);
@@ -46,6 +47,21 @@ class QuranAudio {
       await player.play();
     } on PlayerInterruptedException {
       // Another sound was chosen.
+    }
+  }
+
+  /// Browser only: stores a whole recitation, reporting progress under its address in [progressProvider].
+  Future<void> saveOffline(String reciter, int surah) async {
+    final url = recitationUrl(reciter, surah), progress = _ref.read(progressProvider.notifier);
+    if (downloadingOffline().contains(url)) return; // already on its way, with its own progress
+    progress.put(url, 0);
+    final done = keepOffline(url, onProgress: (v) => progress.put(url, v));
+    _ref.invalidate(offlineProvider);
+    try {
+      await done;
+    } finally {
+      progress.put(url, null);
+      _ref.invalidate(offlineProvider);
     }
   }
 
@@ -112,7 +128,7 @@ final audioProvider = Provider<QuranAudio>((ref) {
           if (item is! MediaItem || !item.id.contains('/')) return;
           final parts = item.id.split('/'), surah = int.parse(parts.removeLast()), key = parts.join('/');
           for (final n in [surah, if (surah < 114) surah + 1]) {
-            await keepOffline('$_host/$key/${_file(n)}');
+            await a.saveOffline(key, n);
           }
         });
   if (kIsWeb) bindMediaSession(a.player);
@@ -131,6 +147,10 @@ class Flag extends Notifier<bool> {
 }
 
 final audioErrorProvider = NotifierProvider<Flag, bool>(Flag.new);
+
+/// Browser only: recitations stored for offline listening, and those downloading now.
+final offlineProvider = FutureProvider<({Set<String> stored, Set<String> downloading})>(
+    (ref) async => (stored: await storedOffline(), downloading: downloadingOffline()));
 
 Future<Directory> audioRoot() async => Directory(p.join((await getApplicationSupportDirectory()).path, 'quran_audio'));
 

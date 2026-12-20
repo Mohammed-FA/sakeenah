@@ -17,8 +17,19 @@ Uri webAudioUri(String cdn) => web.window.navigator.serviceWorker.controller == 
 
 final _busy = <String>{};
 
+Set<String> downloadingOffline() => Set.of(_busy);
+
+Future<Set<String>> storedOffline() async {
+  try {
+    final cache = await web.window.caches.open(_cache).toDart;
+    return {for (final r in (await cache.keys().toDart).toDart) r.url};
+  } catch (_) {
+    return const {};
+  }
+}
+
 /// Stores a whole recitation while the app is open, retrying a dropped connection with growing pauses.
-Future<void> keepOffline(String cdn) async {
+Future<void> keepOffline(String cdn, {void Function(double)? onProgress}) async {
   if (!_busy.add(cdn)) return;
   try {
     final cache = await web.window.caches.open(_cache).toDart;
@@ -26,9 +37,22 @@ Future<void> keepOffline(String cdn) async {
     for (var attempt = 0; attempt < 6; attempt++) {
       try {
         final r = await web.window.fetch(cdn.toJS).toDart;
-        // put() streams the body to disk, so a long surah is never held in memory.
-        if (r.ok) {
-          await cache.put(cdn.toJS, r).toDart;
+        if (r.ok && r.body != null) {
+          // One copy streams to disk through put(), so a long surah is never held in memory;
+          // the other is only counted, for the progress shown next to the surah.
+          final copies = r.body!.tee().toDart;
+          final saved = cache.put(cdn.toJS, web.Response(copies[0], web.ResponseInit(headers: r.headers))).toDart;
+          final total = int.tryParse(r.headers.get('content-length') ?? '') ?? 0;
+          final reader = copies[1].getReader() as web.ReadableStreamDefaultReader;
+          var received = 0, shown = -1;
+          while (true) {
+            final chunk = await reader.read().toDart;
+            if (chunk.done) break;
+            received += (chunk.value as JSUint8Array).toDart.length;
+            final percent = total > 0 ? received * 100 ~/ total : 0;
+            if (percent != shown) onProgress?.call((shown = percent) / 100);
+          }
+          await saved;
           return;
         }
         if (r.status == 404) return;

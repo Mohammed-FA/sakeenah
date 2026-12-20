@@ -26,6 +26,7 @@ class AudioPlayerPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final audio = ref.watch(audioProvider), p = audio.player, db = ref.watch(contentProvider);
     final s = ref.watch(settingsProvider), name = _reciter(s), failed = ref.watch(audioErrorProvider);
+    final offline = kIsWeb ? ref.watch(offlineProvider).value : null;
     return SubPage(title: context.tr('تلاوة القرآن', 'Recitation'), children: [
       StreamBuilder<int?>(
         stream: p.currentIndexStream,
@@ -108,7 +109,9 @@ class AudioPlayerPage extends ConsumerWidget {
       for (final x in db.surahs)
         RowTile(
             title: '${x.id}. ${x.name(context.isAr)}',
-            trailing: const SIcon('play', size: 20),
+            trailing: !kIsWeb
+                ? const SIcon('play', size: 20)
+                : _OfflineState(url: recitationUrl(s.reciter, x.id), stored: offline?.stored, onSave: () => audio.saveOffline(s.reciter, x.id)),
             onTap: () => audio.playSurah(x.id)),
     ]);
   }
@@ -180,5 +183,31 @@ class DownloadsPage extends ConsumerWidget {
           },
         ),
     ]);
+  }
+}
+
+/// Browser only: whether a surah plays offline, how far its download has got, or a button to download it.
+class _OfflineState extends ConsumerWidget {
+  const _OfflineState({required this.url, required this.stored, required this.onSave});
+  final String url;
+  final Set<String>? stored;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(progressProvider.select((m) => m[url]));
+    if (stored?.contains(url) ?? false) {
+      return Semantics(label: context.tr('محفوظة للاستماع دون إنترنت', 'Saved for offline listening'), child: SIcon('check', size: 22, color: context.c.gold));
+    }
+    if (progress != null) {
+      return SizedBox.square(
+          dimension: 40,
+          child: Stack(alignment: Alignment.center, children: [
+            CircularProgressIndicator(value: progress == 0 ? null : progress, strokeWidth: 2.5, color: context.c.gold),
+            Text('${(progress * 100).round()}%', style: const TextStyle(fontSize: 10)),
+          ]));
+    }
+    return IconButton(
+        tooltip: context.tr('تنزيل للاستماع دون إنترنت', 'Download for offline listening'), icon: const SIcon('download', size: 22), onPressed: onSave);
   }
 }
