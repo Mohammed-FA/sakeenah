@@ -79,17 +79,21 @@ class _SakeenahAppState extends ConsumerState<SakeenahApp> {
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 600), () => ref.read(alertsProvider).reschedule());
     });
-    final s = ref.watch(settingsProvider);
+    // Only these two: a new reading position on every page turn must not rebuild the whole app.
+    final (lang, mode) = ref.watch(settingsProvider.select((s) => (s.lang, s.themeMode)));
     return MaterialApp.router(
-      title: s.lang == 'ar' ? 'سكينة' : 'Sakeenah',
+      title: lang == 'ar' ? 'سكينة' : 'Sakeenah',
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: s.themeMode,
-      locale: Locale(s.lang),
+      theme: _light,
+      darkTheme: _dark,
+      themeMode: mode,
+      locale: Locale(lang),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
     );
   }
 }
+
+// Built once: a new ThemeData on each build would make every widget that reads the theme rebuild.
+final _light = buildTheme(Brightness.light), _dark = buildTheme(Brightness.dark);
