@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/db/content_db.dart';
 import '../../core/notify/alerts.dart';
 import '../../core/settings.dart';
+import 'web_audio_stub.dart' if (dart.library.js_interop) 'web_audio_web.dart';
 
 const _host = 'https://cdn.mp3quran.net/audio';
 
@@ -77,7 +78,7 @@ class QuranAudio {
             AudioSource.uri(
                 local[key]?.containsKey(x.id) ?? false
                     ? Uri.file(p.join(root!.path, key, _file(x.id)))
-                    : Uri.parse('$_host/$key/${_file(x.id)}'),
+                    : webAudioUri('$_host/$key/${_file(x.id)}'),
                 tag: MediaItem(id: '$key/${x.id}', title: ar ? 'سورة ${x.ar}' : x.en, artist: ar ? name.$1 : name.$2))
         ], initialIndex: surah - 1);
         _loaded = signature;
@@ -102,8 +103,22 @@ final audioProvider = Provider<QuranAudio>((ref) {
     a._loaded = null;
     ref.read(audioErrorProvider.notifier).set(true);
   });
+  // The browser has no downloads page, so what is listened to is kept for offline use, with the surah after it.
+  final keep = !kIsWeb
+      ? null
+      : a.player.currentIndexStream.listen((i) async {
+          final item = i == null || i >= a.player.sequence.length ? null : a.player.sequence[i].tag;
+          // Recitations are "reciter/version/surah"; an adhan preview has a plain name.
+          if (item is! MediaItem || !item.id.contains('/')) return;
+          final parts = item.id.split('/'), surah = int.parse(parts.removeLast()), key = parts.join('/');
+          for (final n in [surah, if (surah < 114) surah + 1]) {
+            await keepOffline('$_host/$key/${_file(n)}');
+          }
+        });
+  if (kIsWeb) bindMediaSession(a.player);
   ref.onDispose(() {
     sub.cancel();
+    keep?.cancel();
     a.player.dispose();
   });
   return a;
