@@ -385,7 +385,7 @@ class _SurahHeading extends StatelessWidget {
 }
 
 /// The page colours of a printed mushaf, and a night version of them.
-/// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and page range.
+/// Mushaf-style index: number, surah name, verse count, Meccan or Medinan mark, and start page.
 /// Tapping a surah lists its pages, one row each.
 class _SurahIndex extends StatefulWidget {
   const _SurahIndex(this.surahs, this.ends, this.current, this.page, this.paper);
@@ -457,8 +457,7 @@ class _SurahIndexState extends State<_SurahIndex> {
                     VerticalDivider(width: 1, color: line),
                     SizedBox(
                         width: 62,
-                        child: Text(end == x.page ? '${x.page}' : '${x.page}-$end',
-                            textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: num.copyWith(fontSize: 13))),
+                        child: Text('${x.page}', textAlign: TextAlign.center, style: num)),
                   ]),
                 ),
               ),
@@ -478,6 +477,8 @@ class _SurahIndexState extends State<_SurahIndex> {
                         Text(x.name(context.isAr), style: TextStyle(color: paper.ink, fontSize: 17)),
                         const Spacer(),
                         if (n == widget.page) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: SIcon('bookmark', size: 18, color: paper.accent)),
+                        VerticalDivider(width: 1, color: line),
+                        SizedBox(width: 62, child: Text('$n', textAlign: TextAlign.center, style: num)),
                       ]),
                     ),
                   ),
