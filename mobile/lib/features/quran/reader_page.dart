@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +27,8 @@ class ReaderPage extends ConsumerStatefulWidget {
 class _ReaderPageState extends ConsumerState<ReaderPage> {
   late final _pages = PageController(initialPage: widget.page - 1);
   late int _page = widget.page;
+  // Hidden while reading, as in a printed mushaf; one tap shows them.
+  bool _chrome = false;
 
   @override
   void initState() {
@@ -53,8 +58,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final surah = db.surahs[first.surah - 1];
     final saved = [...?ref.watch(favoritesProvider('page')).value]..sort();
     final isSaved = saved.contains(_page);
+    // Taken before the Scaffold, so showing the bars over the page does not move or refit it.
+    final edges = MediaQuery.paddingOf(context);
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      extendBody: true,
+      appBar: !_chrome ? null : AppBar(
         leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: Icon(Icons.arrow_back, color: context.c.gold),
@@ -79,18 +88,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
               tooltip: context.tr('حجم الخط', 'Text size'), icon: const SIcon('text-size'), onPressed: () => _textSize(context)),
         ],
       ),
-      body: Directionality(
-        textDirection: TextDirection.rtl,
-        child: PageView.builder(
-            controller: _pages,
-            itemCount: 604,
-            onPageChanged: (i) {
-              setState(() => _page = i + 1);
-              _save();
-            },
-            itemBuilder: (_, i) => _MushafPage(page: i + 1, size: s.quranSize)),
+      body: GestureDetector(
+        onTap: () => setState(() => _chrome = !_chrome),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: PageView.builder(
+              controller: _pages,
+              itemCount: 604,
+              onPageChanged: (i) {
+                setState(() => _page = i + 1);
+                _save();
+              },
+              itemBuilder: (_, i) => _MushafPage(page: i + 1, size: s.quranSize, edges: edges)),
+        ),
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: !_chrome ? null : Material(
+        color: context.c.surface,
+        child: SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Semantics(
               label: context.tr('تقدم القراءة', 'Reading progress'),
@@ -139,7 +153,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                 }),
           ]),
         ]),
-      ),
+      )),
     );
   }
 
@@ -185,16 +199,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 }
 
 class _MushafPage extends ConsumerStatefulWidget {
-  const _MushafPage({required this.page, required this.size});
+  const _MushafPage({required this.page, required this.size, required this.edges});
   final int page;
   final double size;
+  final EdgeInsets edges;
   @override
   ConsumerState<_MushafPage> createState() => _MushafPageState();
 }
 
 class _MushafPageState extends ConsumerState<_MushafPage> {
   late final List<Ayah> _ayahs = ref.read(contentProvider).page(widget.page);
-  late final _taps = [for (final a in _ayahs) TapGestureRecognizer()..onTap = () => _actions(a)];
+  // A tap shows the reader's bars, so a verse's options open with a long press.
+  late final _taps = [for (final a in _ayahs) LongPressGestureRecognizer()..onLongPress = () => _actions(a)];
 
   @override
   void dispose() {
@@ -233,12 +249,14 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
         ..add(TextSpan(text: ' \u06dd${_digits(a.number)} ', style: TextStyle(color: c.gold, fontSize: widget.size * .9)));
     }
     flush();
-    return SingleChildScrollView(
-        padding: pagePadding(context, top: 8),
-        child: Panel(
-            gold: true,
-            padding: const EdgeInsets.fromLTRB(16, 22, 16, 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks)));
+    final side = ((MediaQuery.sizeOf(context).width - 640) / 2).clamp(8.0, double.infinity);
+    return Padding(
+        padding: EdgeInsets.fromLTRB(side, widget.edges.top + 8, side, widget.edges.bottom + 8),
+        child: _FitPage(
+            child: Panel(
+                gold: true,
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks))));
   }
 
   void _actions(Ayah a) {
@@ -312,4 +330,44 @@ class _SurahHeading extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 2, color: context.c.gold))),
       ]));
+}
+
+/// Shows the whole page on one screen. A page that is too tall is laid out wider and scaled down,
+/// so the text shrinks evenly and still fills the width.
+class _FitPage extends SingleChildRenderObjectWidget {
+  const _FitPage({required super.child});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFitPage();
+}
+
+class _RenderFitPage extends RenderProxyBox {
+  Matrix4 _transform = Matrix4.identity();
+
+  @override
+  void performLayout() {
+    final w = constraints.maxWidth, h = constraints.maxHeight;
+    var scale = 1.0;
+    // Height grows about as fast as width shrinks, so each pass needs the square root of the excess.
+    for (var i = 0; i < 4; i++) {
+      child!.layout(BoxConstraints.tightFor(width: w / scale), parentUsesSize: true);
+      final tall = child!.size.height * scale;
+      if (tall <= h) break;
+      scale *= sqrt(h / tall) * .99;
+    }
+    scale = min(scale, h / child!.size.height);
+    size = constraints.biggest;
+    final dx = (w - child!.size.width * scale) / 2, dy = (h - child!.size.height * scale) / 2;
+    _transform = Matrix4.translationValues(dx, dy, 0)..multiply(Matrix4.diagonal3Values(scale, scale, 1));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      layer = context.pushTransform(needsCompositing, offset, _transform, super.paint, oldLayer: layer as TransformLayer?);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintTransform(
+      transform: _transform, position: position, hitTest: (r, p) => super.hitTestChildren(r, position: p));
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.multiply(_transform);
 }

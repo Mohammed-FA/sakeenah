@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../core/notify/alerts.dart';
+import '../core/safe_area_stub.dart' if (dart.library.js_interop) '../core/safe_area_web.dart';
 import '../core/settings.dart';
 import '../core/sync/push_service.dart';
 import '../core/sync/sync_service.dart';
@@ -84,6 +85,15 @@ class _SakeenahAppState extends ConsumerState<SakeenahApp> {
     return MaterialApp.router(
       title: lang == 'ar' ? 'سكينة' : 'Sakeenah',
       debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        if (_webBottom == 0) return child!;
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+            data: mq.copyWith(
+                padding: mq.padding.copyWith(bottom: mq.padding.bottom + _webBottom),
+                viewPadding: mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + _webBottom)),
+            child: child!);
+      },
       routerConfig: ref.watch(routerProvider),
       theme: _light,
       darkTheme: _dark,
@@ -97,3 +107,6 @@ class _SakeenahAppState extends ConsumerState<SakeenahApp> {
 
 // Built once: a new ThemeData on each build would make every widget that reads the theme rebuild.
 final _light = buildTheme(Brightness.light), _dark = buildTheme(Brightness.dark);
+
+// shortcut: read once at start, so a rotation keeps the first value; re-read on resize if landscape matters.
+final _webBottom = webBottomInset();

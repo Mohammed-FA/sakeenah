@@ -269,6 +269,9 @@ void main() {
     for (final n in [50, 300]) {
       router.go('/reader/$n');
       await settle();
+      // The bars are hidden while reading; one tap on the page shows them.
+      await tester.tapAt(const Offset(195, 420));
+      await settle();
       await tester.tap(find.byTooltip('حفظ الصفحة'));
       await settle();
     }
