@@ -64,18 +64,13 @@ class AudioPlayerPage extends ConsumerWidget {
                     final playing = p.playing && p.processingState != ProcessingState.completed;
                     // Transport controls keep the same left-to-right order in both languages.
                     return FittedBox(fit: BoxFit.scaleDown, child: Row(textDirection: TextDirection.ltr, spacing: 10, children: [
-                      StreamBuilder<double>(
-                          stream: p.speedStream,
-                          builder: (context, v) => TextButton(
-                              onPressed: () => p.setSpeed(switch (p.speed) { 1.0 => 1.25, 1.25 => 1.5, 1.5 => .75, _ => 1.0 }),
-                              child: Text('${p.speed}×'))),
                       CircleAction('previous', label: context.tr('السابق', 'Previous'), onTap: p.seekToPrevious),
                       Semantics(
                           button: true,
                           label: playing ? context.tr('إيقاف مؤقت', 'Pause') : context.tr('تشغيل', 'Play'),
                           child: InkWell(
                               customBorder: const CircleBorder(),
-                              onTap: () => playing ? p.pause() : (loaded && !failed && p.processingState != ProcessingState.completed ? p.play() : audio.playSurah(surah.id)),
+                              onTap: () => playing ? p.pause() : (loaded && audio.ready && !failed && p.processingState != ProcessingState.completed ? p.play() : audio.playSurah(surah.id)),
                               child: Ink(
                                   width: 72,
                                   height: 72,
@@ -134,8 +129,7 @@ class RecitersPage extends ConsumerWidget {
             trailing: e.key == s.reciter ? const SIcon('check') : const SizedBox(width: 24),
             onTap: () {
               ref.read(settingsProvider.notifier).set({'reciter': e.key});
-              final p = ref.read(audioProvider).player;
-              if (p.playing) ref.read(audioProvider).playSurah((p.currentIndex ?? 0) + 1);
+              ref.read(audioProvider).reciterChanged();
             }),
       Note(kIsWeb
           ? context.tr('مصدر التلاوات: mp3quran.net، وتحتاج إلى اتصال بالإنترنت.', 'Recitations come from mp3quran.net and need an internet connection.')

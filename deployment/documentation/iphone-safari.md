@@ -14,6 +14,8 @@ The result is the folder `artifacts\web`. Add `-BaseHref /name/` if the site wil
 
 It needs an `https://` address: without one Safari refuses location, compass and offline use. Upload the **contents** of `artifacts\web` to any static host, for example a free Netlify or Cloudflare Pages site, or a site of your SmarterASP.NET plan (`web.config` is included).
 
+**Automatic:** `.github/workflows/web.yml` builds and publishes it on GitHub Pages at every push to `main` that touches `mobile/`. Once: in the repository settings open Pages and set Source to **GitHub Actions** (free only for a public repository). The address is `https://<owner>.github.io/sakeenah/`. Installed copies update by themselves the next time they are opened online.
+
 ## 3. Install on the iPhone
 
 1. Open the address in **Safari** while online, and wait about a minute: the app stores about 24 MB on the phone.

@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/db/content_db.dart';
+import '../../core/notify/alerts.dart';
 import '../../core/settings.dart';
 
 const _host = 'https://cdn.mp3quran.net/audio';
@@ -45,12 +46,27 @@ class QuranAudio {
     }
   }
 
+  /// False when the queue is a preview clip or another reciter's, so play must load it again.
+  bool get ready => _loaded != null;
+
+  /// The queue holds the old reciter's files: drop it, and carry on with the new reciter if it was playing.
+  Future<void> reciterChanged() async {
+    if (player.audioSources.isEmpty) return;
+    final wasPlaying = player.playing, surah = (player.currentIndex ?? 0) + 1;
+    _loaded = null;
+    await player.stop();
+    if (wasPlaying) await playSurah(surah);
+  }
+
   /// Queues all surahs so that next and previous also work from the lock screen.
   Future<void> playSurah(int surah) async {
     final s = _ref.read(settingsProvider), key = s.reciter, ar = s.lang == 'ar';
     final local = await _ref.read(downloadsProvider.future);
     final name = reciters[key] ?? reciters.values.first;
     final signature = '$key ${local[key]}';
+    // Some brands (Xiaomi, Samsung) also hide the playback controls while the app's notifications are off.
+    final alerts = _ref.read(alertsProvider);
+    if (!kIsWeb && !await alerts.allowed()) unawaited(alerts.request());
     try {
       if (_loaded != signature) {
         final root = kIsWeb ? null : await audioRoot();

@@ -1,0 +1,50 @@
+# Every push to main that touches the app rebuilds the Safari (iPhone) version and publishes it on GitHub Pages.
+# Phones pick up the new version by themselves: the service worker sees a new file list and refreshes its copy.
+name: Web version
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'deployment/web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # publish.ps1 is written for Windows paths.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - name: Build
+        shell: pwsh
+        run: |
+          # The server address is public anyway: it ends up inside the app's JavaScript.
+          '{"API_BASE_URL": "https://mohamedfarajall-002-site2.etempurl.com"}' | Set-Content mobile/config/web.json
+          cd mobile; flutter pub get; cd ..
+          ./deployment/web/publish.ps1 -BaseHref /sakeenah/ -Config config/web.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: artifacts/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
