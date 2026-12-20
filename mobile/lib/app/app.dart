@@ -75,7 +75,7 @@ class _SakeenahAppState extends ConsumerState<SakeenahApp> {
     // One place reacts to every settings change; reading position does not affect alerts.
     ref.listen(settingsProvider, (a, b) {
       Map<String, dynamic> relevant(Settings? s) =>
-          {...?s?.raw}..removeWhere((k, _) => const {'lastSurah', 'lastAyah', 'quranSize', 'reciter', 'theme'}.contains(k));
+          {...?s?.raw}..removeWhere((k, _) => const {'lastSurah', 'lastAyah', 'quranSize', 'reciter', 'theme', 'mushafNight'}.contains(k));
       if ('${relevant(a)}' == '${relevant(b)}') return;
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 600), () => ref.read(alertsProvider).reschedule());

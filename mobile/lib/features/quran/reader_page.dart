@@ -58,36 +58,92 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final surah = db.surahs[first.surah - 1];
     final saved = [...?ref.watch(favoritesProvider('page')).value]..sort();
     final isSaved = saved.contains(_page);
+    final paper = _Paper.of(s.mushafNight);
     // Taken before the Scaffold, so showing the bars over the page does not move or refit it.
     final edges = MediaQuery.paddingOf(context);
+    final set = ref.read(settingsProvider.notifier).set;
+
+    Future<void> pickSurah() async {
+      final i = await choose(context, context.tr('الفهرس', 'Index'), {for (final x in db.surahs) x.id: '${x.id}. ${x.name(context.isAr)}'}, surah.id);
+      if (i != null) _go(db.surahs[i - 1].page);
+    }
+
+    Future<void> pickJuz() async {
+      final starts = db.juzStarts();
+      final i = await choose(context, context.tr('الأجزاء', 'Juz'), {for (var j = 1; j <= 30; j++) j: '${context.tr('الجزء', 'Juz')} $j'}, first.juz);
+      if (i != null) _go(starts[i - 1].page);
+    }
+
+    Future<void> savedPages() => showModalBottomSheet(
+        context: context,
+        builder: (x) => SafeArea(
+            child: saved.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(x.tr('لا توجد صفحات محفوظة بعد. احفظ الصفحة من زر «حفظ الصفحة».', 'No saved pages yet. Use "Save page".'),
+                        textAlign: TextAlign.center))
+                : ListView(shrinkWrap: true, children: [
+                    for (final n in saved)
+                      ListTile(
+                          leading: SIcon('bookmark', color: x.c.gold),
+                          title: Text(x.tr('صفحة $n', 'Page $n')),
+                          subtitle: Text(db.surahs[db.page(n).first.surah - 1].name(x.isAr)),
+                          selected: n == _page,
+                          onTap: () {
+                            Navigator.pop(x);
+                            _go(n);
+                          },
+                          trailing: IconButton(
+                              tooltip: x.tr('حذف', 'Delete'),
+                              icon: const SIcon('trash', size: 20),
+                              onPressed: () {
+                                ref.read(userDbProvider).toggleFavorite('page', n);
+                                Navigator.pop(x);
+                              })),
+                  ])));
+
+    final items = <(String, String, VoidCallback)>[
+      ('quran', context.tr('الفهرس', 'Index'), pickSurah),
+      ('layers', context.tr('الأجزاء', 'Juz'), pickJuz),
+      ('bookmark', context.tr('الصفحات', 'Saved pages'), savedPages),
+      ('headphones', context.tr('استماع', 'Listen'), () {
+        ref.read(audioProvider).playSurah(surah.id);
+        context.push('/audio');
+      }),
+      ('search', context.tr('بحث', 'Search'), () => context.push('/quran-search')),
+      (isSaved ? 'check' : 'plus', isSaved ? context.tr('إلغاء حفظ الصفحة', 'Remove saved page') : context.tr('حفظ الصفحة', 'Save page'), () {
+        ref.read(userDbProvider).toggleFavorite('page', _page);
+        toast(context, isSaved ? context.tr('أُلغي حفظ صفحة $_page.', 'Page $_page removed.') : context.tr('حُفظت صفحة $_page.', 'Page $_page saved.'));
+      }),
+      ('forward', context.tr('انتقال لصفحة', 'Go to page'), () async {
+        final p = await _askPage(context);
+        if (p != null) _go(p);
+      }),
+      (s.mushafNight ? 'sun' : 'moon', s.mushafNight ? context.tr('نهاري', 'Day') : context.tr('ليلي', 'Night'),
+          () => set({'mushafNight': !s.mushafNight})),
+    ];
+
     return Scaffold(
+      backgroundColor: paper.bg,
       extendBodyBehindAppBar: true,
       extendBody: true,
-      appBar: !_chrome ? null : AppBar(
-        leading: IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            icon: Icon(Icons.arrow_back, color: context.c.gold),
-            onPressed: () => goBack(context)),
-        title: TextButton(
-            onPressed: () async {
-              final i = await choose(context, context.tr('السورة', 'Surah'), {for (final x in db.surahs) x.id: '${x.id}. ${x.name(context.isAr)}'}, surah.id);
-              if (i != null) _go(db.surahs[i - 1].page);
-            },
-            child: Text(context.tr('سورة ${surah.ar}', surah.en),
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.c.text))),
-        actions: [
-          TextButton(
-              onPressed: () async {
-                final starts = db.juzStarts();
-                final i = await choose(context, context.tr('الجزء', 'Juz'),
-                    {for (var j = 1; j <= 30; j++) j: '${context.tr('الجزء', 'Juz')} $j'}, first.juz);
-                if (i != null) _go(starts[i - 1].page);
-              },
-              child: Text(context.tr('جزء ${first.juz}', 'Juz ${first.juz}'))),
-          IconButton(
-              tooltip: context.tr('حجم الخط', 'Text size'), icon: const SIcon('text-size'), onPressed: () => _textSize(context)),
-        ],
-      ),
+      appBar: !_chrome
+          ? null
+          : AppBar(
+              backgroundColor: paper.bar,
+              foregroundColor: paper.ink,
+              leading: IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: Icon(Icons.arrow_back, color: paper.accent),
+                  onPressed: () => goBack(context)),
+              title: Text(context.tr('سورة ${surah.ar}', surah.en), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: paper.ink)),
+              actions: [
+                IconButton(
+                    tooltip: context.tr('حجم الخط', 'Text size'),
+                    icon: SIcon('text-size', color: paper.accent),
+                    onPressed: () => _textSize(context)),
+              ],
+            ),
       body: GestureDetector(
         onTap: () => setState(() => _chrome = !_chrome),
         child: Directionality(
@@ -95,65 +151,48 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           child: PageView.builder(
               controller: _pages,
               itemCount: 604,
+              // Lays out the pages on either side while idle, so a swipe does not wait for Arabic text shaping.
+              allowImplicitScrolling: true,
               onPageChanged: (i) {
                 setState(() => _page = i + 1);
                 _save();
               },
-              itemBuilder: (_, i) => _MushafPage(page: i + 1, size: s.quranSize, edges: edges)),
+              itemBuilder: (_, i) => _MushafPage(page: i + 1, size: s.quranSize, edges: edges, paper: paper)),
         ),
       ),
-      bottomNavigationBar: !_chrome ? null : Material(
-        color: context.c.surface,
-        child: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Semantics(
-              label: context.tr('تقدم القراءة', 'Reading progress'),
-              value: '$_page / 604',
-              child: LinearProgressIndicator(value: _page / 604, minHeight: 3, color: context.c.gold, backgroundColor: context.c.raised)),
-          if (saved.isNotEmpty)
-            SizedBox(
-                height: 52,
-                child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: saved.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => Center(
-                        child: ChoiceChip(
-                            showCheckmark: false,
-                            label: Text(context.tr('صفحة ${saved[i]}', 'Page ${saved[i]}')),
-                            selected: saved[i] == _page,
-                            onSelected: (_) => _go(saved[i]))))),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            IconButton(
-                tooltip: context.tr('الاستماع للسورة', 'Listen to this surah'),
-                icon: const SIcon('headphones'),
-                onPressed: () {
-                  ref.read(audioProvider).playSurah(surah.id);
-                  context.push('/audio');
-                }),
-            TextButton(
-                onPressed: () async {
-                  final p = await _askPage(context);
-                  if (p != null) _go(p);
-                },
-                child: Text(context.tr('صفحة $_page من 604', 'Page $_page of 604'))),
-            IconButton(
-                tooltip: context.tr('العلامات', 'Bookmarks'),
-                icon: const SIcon('layers'),
-                onPressed: () => context.push('/bookmarks')),
-            IconButton(
-                isSelected: isSaved,
-                tooltip: isSaved ? context.tr('إلغاء حفظ الصفحة', 'Remove saved page') : context.tr('حفظ الصفحة', 'Save page'),
-                icon: Icon(Icons.bookmark_border, color: context.c.gold),
-                selectedIcon: Icon(Icons.bookmark, color: context.c.gold),
-                onPressed: () {
-                  ref.read(userDbProvider).toggleFavorite('page', _page);
-                  toast(context, isSaved ? context.tr('أُلغي حفظ صفحة $_page.', 'Page $_page removed.') : context.tr('حُفظت صفحة $_page.', 'Page $_page saved.'));
-                }),
-          ]),
-        ]),
-      )),
+      bottomNavigationBar: !_chrome
+          ? null
+          : Material(
+              color: paper.bar,
+              child: SafeArea(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Semantics(
+                    label: context.tr('تقدم القراءة', 'Reading progress'),
+                    value: '$_page / 604',
+                    child: LinearProgressIndicator(value: _page / 604, minHeight: 2, color: paper.accent, backgroundColor: paper.bg)),
+                Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(context.tr('صفحة $_page من 604', 'Page $_page of 604'), style: TextStyle(fontSize: 13, color: paper.ink))),
+                for (final row in [items.sublist(0, 4), items.sublist(4)])
+                  Row(children: [
+                    for (final (icon, label, onTap) in row)
+                      Expanded(
+                          child: Tooltip(
+                              message: label,
+                              child: InkWell(
+                                  onTap: onTap,
+                                  child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                        SIcon(icon, size: 22, color: paper.accent),
+                                        const SizedBox(height: 4),
+                                        Text(label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(fontSize: 12, color: paper.ink)),
+                                      ]))))),
+                  ]),
+              ]))),
     );
   }
 
@@ -199,10 +238,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 }
 
 class _MushafPage extends ConsumerStatefulWidget {
-  const _MushafPage({required this.page, required this.size, required this.edges});
+  const _MushafPage({required this.page, required this.size, required this.edges, required this.paper});
   final int page;
   final double size;
   final EdgeInsets edges;
+  final _Paper paper;
   @override
   ConsumerState<_MushafPage> createState() => _MushafPageState();
 }
@@ -224,39 +264,46 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c, db = ref.watch(contentProvider);
+    final paper = widget.paper, db = ref.watch(contentProvider);
     final marked = ref.watch(favoritesProvider('bookmark')).value ?? const {};
     final blocks = <Widget>[];
     var spans = <InlineSpan>[];
     void flush() {
       if (spans.isEmpty) return;
       blocks.add(Text.rich(TextSpan(children: spans),
-          textAlign: TextAlign.justify, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: widget.size, height: 2.15, color: c.text)));
+          textAlign: TextAlign.justify, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: widget.size, height: 2.15, color: paper.ink)));
       spans = [];
     }
 
     for (final (i, a) in _ayahs.indexed) {
       if (a.number == 1) {
         flush();
-        blocks.add(_SurahHeading(db.surahs[a.surah - 1], basmala: a.hasBasmala ? db.ayah(1, 1).text : null, size: widget.size));
+        blocks.add(_SurahHeading(db.surahs[a.surah - 1], basmala: a.hasBasmala ? db.ayah(1, 1).text : null, size: widget.size, paper: paper));
       }
       spans
         ..add(TextSpan(
             text: a.body,
             recognizer: _taps[i],
-            style: marked.contains(a.id) ? TextStyle(backgroundColor: c.gold.withValues(alpha: .2)) : null))
+            style: marked.contains(a.id) ? TextStyle(backgroundColor: paper.accent.withValues(alpha: .2)) : null))
         // U+06DD encloses the verse number that follows it.
-        ..add(TextSpan(text: ' \u06dd${_digits(a.number)} ', style: TextStyle(color: c.gold, fontSize: widget.size * .9)));
+        ..add(TextSpan(text: ' \u06dd${_digits(a.number)} ', style: TextStyle(color: paper.accent, fontSize: widget.size * .9)));
     }
     flush();
-    final side = ((MediaQuery.sizeOf(context).width - 640) / 2).clamp(8.0, double.infinity);
+    final first = _ayahs.first, side = ((MediaQuery.sizeOf(context).width - 640) / 2).clamp(12.0, double.infinity);
+    final small = TextStyle(fontSize: 13, color: paper.accent, fontWeight: FontWeight.w700);
+    // The running heads of a printed mushaf: surah and juz above, page number below.
     return Padding(
-        padding: EdgeInsets.fromLTRB(side, widget.edges.top + 8, side, widget.edges.bottom + 8),
-        child: _FitPage(
-            child: Panel(
-                gold: true,
-                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks))));
+        padding: EdgeInsets.fromLTRB(side, widget.edges.top + 4, side, widget.edges.bottom + 4),
+        child: Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('سورة ${db.surahs[first.surah - 1].ar}', style: small),
+            Text('الجزء ${_digits(first.juz)}', style: small),
+          ]),
+          Divider(color: paper.accent.withValues(alpha: .4), height: 10),
+          Expanded(
+              child: _FitPage(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks))),
+          Text(_digits(widget.page), style: small),
+        ]));
   }
 
   void _actions(Ayah a) {
@@ -308,28 +355,41 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
 }
 
 class _SurahHeading extends StatelessWidget {
-  const _SurahHeading(this.surah, {required this.basmala, required this.size});
+  const _SurahHeading(this.surah, {required this.basmala, required this.size, required this.paper});
   final Surah surah;
   final String? basmala;
   final double size;
+  final _Paper paper;
 
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(children: [
         Container(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-                border: Border.all(color: context.c.gold), borderRadius: BorderRadius.circular(14), color: context.c.gold.withValues(alpha: .1)),
+                border: Border.all(color: paper.accent, width: 1.2), borderRadius: BorderRadius.circular(10), color: paper.accent.withValues(alpha: .08)),
             child: Semantics(
-                header: true, child: Text('سورة ${surah.ar}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)))),
+                header: true,
+                child: Text('سورة ${surah.ar}',
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: paper.ink)))),
         if (basmala != null)
           Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(basmala!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 2, color: context.c.gold))),
+                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 2, color: paper.ink))),
       ]));
+}
+
+/// The page colours of a printed mushaf, and a night version of them.
+class _Paper {
+  const _Paper(this.bg, this.ink, this.accent, this.bar);
+  final Color bg, ink, accent, bar;
+  static const _day = _Paper(Color(0xFFFBF5E6), Color(0xFF1E1B16), Color(0xFF9A6A1B), Color(0xFFF2E8CE));
+  static const _night = _Paper(Color(0xFF0E1A24), Color(0xFFEAE3D2), Color(0xFFD9AE55), Color(0xFF16242F));
+  static _Paper of(bool night) => night ? _night : _day;
 }
 
 /// Shows the whole page on one screen. A page that is too tall is laid out wider and scaled down,

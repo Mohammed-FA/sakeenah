@@ -276,13 +276,20 @@ void main() {
       await settle();
     }
     expect(find.text('صفحة 300 من 604'), findsOneWidget);
+    // Saved pages open from the reader's menu.
+    await tester.tap(find.byTooltip('الصفحات'));
+    await settle();
     await tester.tap(find.text('صفحة 50'));
     await settle();
     expect(find.text('صفحة 50 من 604'), findsOneWidget);
     await tester.tap(find.byTooltip('إلغاء حفظ الصفحة'));
     await settle();
+    await tester.tap(find.byTooltip('الصفحات'));
+    await settle();
     expect(find.text('صفحة 50'), findsNothing);
     expect(find.text('صفحة 300'), findsOneWidget);
+    await tester.tapAt(const Offset(195, 60));
+    await settle();
 
     router.go('/bookmarks');
     await settle();

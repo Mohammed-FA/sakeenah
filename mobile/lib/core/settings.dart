@@ -82,6 +82,7 @@ class Settings {
   // Quran
   double get quranSize => _d('quranSize') ?? 26;
   String get reciter => _g('reciter', 'mishary-alafasy/r1');
+  bool get mushafNight => _g('mushafNight', false);
   int get lastSurah => _g('lastSurah', 0);
   int get lastAyah => _g('lastAyah', 1);
 
