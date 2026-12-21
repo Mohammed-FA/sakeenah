@@ -398,9 +398,9 @@ class _SurahIndex extends StatefulWidget {
 }
 
 class _SurahIndexState extends State<_SurahIndex> {
-  late int? _open = widget.current;
-  // Opens near the surah being read, not at Al-Fatiha; rows are 61 px tall when closed.
-  late final _scroll = ScrollController(initialScrollOffset: max(0, (widget.current - 3) * 61.0));
+  // Opens near the surah being read, not at Al-Fatiha: each surah is 60 px per page row plus a 1 px border.
+  late final _scroll = ScrollController(
+      initialScrollOffset: max(0, [for (var j = 0; j < widget.current - 1; j++) (widget.ends[j] - widget.surahs[j].page + 1) * 60.0 + 1].fold(0.0, (a, b) => a + b) - 120));
 
   @override
   void dispose() {
@@ -424,7 +424,7 @@ class _SurahIndexState extends State<_SurahIndex> {
         controller: _scroll,
         itemCount: widget.surahs.length,
         itemBuilder: (context, i) {
-          final x = widget.surahs[i], end = widget.ends[i], open = _open == x.id;
+          final x = widget.surahs[i], end = widget.ends[i];
           // Page rows look like the surah row; only the surah row has the red mark and the verse count.
           Widget row(int right, int left, VoidCallback onTap, {bool head = false}) => InkWell(
                 onTap: onTap,
@@ -465,10 +465,9 @@ class _SurahIndexState extends State<_SurahIndex> {
           return DecoratedBox(
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
             child: Column(children: [
-              // The surah row stands for its first page: once its pages are shown, or if it has only one, it opens that page.
-              row(x.id, x.page, () => open || end == x.page ? Navigator.pop(context, x.page) : setState(() => _open = x.id), head: true),
-              if (open)
-                for (var n = x.page + 1; n <= end; n++) row(n, n, () => Navigator.pop(context, n)),
+              // The surah row stands for its first page.
+              row(x.id, x.page, () => Navigator.pop(context, x.page), head: true),
+              for (var n = x.page + 1; n <= end; n++) row(n, n, () => Navigator.pop(context, n)),
             ]),
           );
         },
